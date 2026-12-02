@@ -1,14 +1,32 @@
 /* =====================================================================
- * TV4 — Map Visualizer Styles
+ * Map Visualizer Styles
  * ===================================================================== */
 
-/* Container */
 #map-container {
+    width: 100%;
+    height: 100%;
+    min-height: 380px;
     z-index: 0;
-    background: #f1f5f9;
+    background: #e2e8f0;
 }
 
-/* ---------------- Airplane ---------------- */
+/* Nhãn mã IATA trên đỉnh */
+.iata-label {
+    background: rgba(15, 23, 42, 0.9) !important;
+    color: #ffffff !important;
+    border: 1px solid #334155 !important;
+    border-radius: 4px !important;
+    padding: 1px 5px !important;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.25) !important;
+}
+.iata-label::before {
+    display: none !important;
+}
+
+/* Airplane */
 .plane-icon {
     background: transparent !important;
     border: none !important;
@@ -17,12 +35,11 @@
     width: 34px;
     height: 34px;
     transform-origin: 50% 50%;
-    transition: transform 100ms linear;
     filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
     will-change: transform;
 }
 
-/* ---------------- Tooltips ---------------- */
+/* Tooltips */
 .graph-tooltip {
     background: rgba(15, 23, 42, 0.95) !important;
     color: #f1f5f9 !important;
@@ -38,7 +55,7 @@
 }
 .graph-tooltip b { color: #67e8f9; }
 
-/* ---------------- Leaflet popup ---------------- */
+/* Leaflet popup */
 .leaflet-popup-content-wrapper {
     border-radius: 10px !important;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15) !important;
@@ -47,33 +64,45 @@
     margin: 12px 14px !important;
 }
 
-/* ---------------- Vertex markers ---------------- */
-.leaflet-interactive {
-    transition: fill 200ms ease, stroke 200ms ease, r 200ms ease;
-}
-
-/* ---------------- Legend (Bảng chú thích) ---------------- */
+/* Legend */
 .map-legend {
-    position: absolute;
-    bottom: 16px;
-    right: 16px;
-    background: rgba(255, 255, 255, 0.96);
+    background: rgba(255, 255, 255, 0.95);
+    backdrop-filter: blur(4px);
     border: 1px solid #cbd5e1;
     border-radius: 8px;
-    padding: 10px 12px;
+    padding: 8px 10px;
     font-size: 11px;
     font-family: system-ui, sans-serif;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-    z-index: 500;
     pointer-events: none;
 }
 .map-legend .lg-row {
-    display: flex; align-items: center; gap: 8px; margin: 3px 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 2px 0;
 }
 .map-legend .lg-dot {
-    width: 12px; height: 12px; border-radius: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
     border: 2px solid #1e293b;
+    flex-shrink: 0;
 }
 .map-legend .lg-line {
-    width: 18px; height: 3px; border-radius: 2px;
+    width: 16px;
+    height: 3px;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+    .map-legend {
+        padding: 5px 7px;
+        font-size: 9.5px;
+    }
+    .map-legend .lg-row {
+        gap: 5px;
+        margin: 1px 0;
+    }
 }
