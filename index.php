@@ -1,6 +1,7 @@
 <?php
 /**
  * SKYGRAPH LAB • TRỰC QUAN HÓA LÝ THUYẾT ĐỒ THỊ & THUẬT TOÁN TÌM ĐƯỜNG NGẮN NHẤT
+ * Theme: Pink • Map-left Layout
  */
 ?>
 <!DOCTYPE html>
@@ -19,536 +20,618 @@
         [x-cloak] { display: none !important; }
         body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
         .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
-        .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
-        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
-        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-        .trace-sticky thead th { position: sticky; top: 0; z-index: 10; }
-        .trace-sticky th:first-child, .trace-sticky td:first-child { position: sticky; left: 0; z-index: 5; }
+        .custom-scroll::-webkit-scrollbar-track { background: #fce7f3; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #f9a8d4; border-radius: 9999px; }
+        .custom-scroll::-webkit-scrollbar-thumb:hover { background: #f472b6; }
+        
+        /* Fix Sticky Table */
+        .trace-sticky thead th { position: sticky; top: 0; z-index: 20; background-color: #fce7f3; }
+        .trace-sticky th:first-child, .trace-sticky td:first-child { 
+            position: sticky; 
+            left: 0; 
+            z-index: 10; 
+            background-color: #ffffff; 
+            border-right: 1px solid #fbcfe8;
+        }
+        .trace-sticky thead th:first-child { background-color: #fce7f3; }
+        .trace-sticky tr.bg-pink-100 td:first-child { background-color: #fce7f3; }
+        .trace-sticky tr:hover td:first-child { background-color: #fdf2f8; }
     </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col pb-16 lg:pb-0" x-data="skyTravelApp()" x-init="initApp()">
+<body class="bg-gradient-to-br from-pink-50 via-rose-50 to-pink-50 min-h-screen flex" x-data="skyTravelApp()" x-init="initApp()">
 
-    <!-- 1. TOP BAR GỌN GÀNG, CHUYÊN NGHIỆP -->
-    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-[1000] shadow-md">
-        <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-teal-400 to-emerald-600 text-slate-950 flex items-center justify-center font-black text-lg shadow shrink-0">
-                    G
-                </div>
-                <div class="truncate">
-                    <div class="flex items-center gap-2">
-                        <span class="font-extrabold text-sm sm:text-base tracking-tight text-white">SKYGRAPH LAB</span>
-                        <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-teal-500/20 text-teal-300 border border-teal-500/30">
+    <!-- ═══════ SIDEBAR (LEFT) ═══════ -->
+    <aside x-show="isSidebarOpen" x-transition.opacity.duration.300ms class="hidden lg:flex flex-col w-64 bg-white border-r border-pink-200/80 h-screen sticky top-0 shrink-0 shadow-sm z-[1000]">
+        <div class="p-5 border-b border-pink-100 flex items-center gap-3 bg-gradient-to-r from-pink-50/50 to-white">
+            <div class="w-10 h-10 rounded-full bg-gradient-to-br from-pink-400 to-rose-500 text-white flex items-center justify-center font-black text-lg shadow-md shadow-pink-500/30 shrink-0">
+                G
+            </div>
+            <div class="min-w-0">
+                <div class="font-bold text-pink-950 text-sm truncate">Quản trị viên</div>
+                <div class="text-[11px] text-pink-500 font-mono">System Admin</div>
+            </div>
+        </div>
+
+        <div class="flex-1 overflow-y-auto custom-scroll p-4 space-y-6">
+            <div>
+                <div class="text-[10px] font-bold text-pink-400 uppercase tracking-wider mb-2 px-2">Chức năng chính</div>
+                <nav class="space-y-1">
+                    <button @click="mobileTab = 'map'; if(!isDesktop) window.scrollTo(0,0)" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition bg-pink-50 text-pink-600 border border-pink-100">
+                        <span class="text-lg">🗺️</span> Bản đồ
+                    </button>
+                    <button @click="activeModal = 'matrix'" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pink-50 hover:text-pink-600 transition border border-transparent">
+                        <span class="text-lg">🔢</span> Ma trận trọng số
+                    </button>
+                    <button @click="activeModal = 'flight_manager'" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pink-50 hover:text-pink-600 transition border border-transparent">
+                        <span class="text-lg">⚙️</span> Quản lý Đồ thị
+                    </button>
+                    <button @click="activeModal = 'bookings_list'" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pink-50 hover:text-pink-600 transition border border-transparent">
+                        <div class="flex items-center gap-3">
+                            <span class="text-lg">🎫</span> Danh sách Vé
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full bg-pink-100 text-pink-600 text-[10px] font-bold" x-text="bookings.length"></span>
+                    </button>
+                </nav>
+            </div>
+
+            <div>
+                <div class="text-[10px] font-bold text-pink-400 uppercase tracking-wider mb-2 px-2">Hệ thống & Trợ giúp</div>
+                <nav class="space-y-1">
+                    <button @click="activeModal = 'theory'" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pink-50 hover:text-pink-600 transition border border-transparent">
+                        <span class="text-lg">📘</span> Lý thuyết Đồ thị
+                    </button>
+                    <button @click="resetSimulation()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-pink-50 hover:text-pink-600 transition border border-transparent">
+                        <span class="text-lg">🔄</span> Làm mới mô phỏng
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <div class="p-4 border-t border-pink-100 bg-pink-50/30 text-[10px] text-center text-pink-400 font-mono">
+            SKYGRAPH LAB © 2024
+        </div>
+    </aside>
+
+    <!-- ═══════ MAIN WRAPPER (RIGHT) ═══════ -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-screen pb-20 lg:pb-0">
+        
+        <!-- HEADER -->
+        <header class="bg-gradient-to-r from-pink-950 via-rose-950 to-pink-950 text-white border-b border-pink-800/60 sticky top-0 z-[900] shadow-lg">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+                
+                <div class="flex items-center gap-3 min-w-0">
+                    <button @click="isSidebarOpen = !isSidebarOpen" class="hidden lg:flex p-1.5 rounded-lg bg-pink-900/50 hover:bg-pink-800 text-pink-200 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                    </button>
+
+                    <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-pink-400 to-rose-500 text-white flex items-center justify-center font-black text-lg shadow-lg shadow-pink-500/40 shrink-0 lg:hidden">
+                        G
+                    </div>
+                    
+                    <div class="hidden lg:flex items-center gap-2">
+                        <span class="font-extrabold text-sm tracking-tight text-white">SKYGRAPH LAB</span>
+                        <span class="px-2 py-0.5 text-[10px] font-mono font-bold rounded-full bg-pink-500/20 text-pink-200 border border-pink-400/30">
                             G = (V, E, w)
                         </span>
                     </div>
-                    <p class="text-[11px] text-slate-400 truncate hidden md:block">
-                        Mô hình hóa mạng đường bay • Thuật toán Dijkstra, Bellman-Ford & Phân tích Đồ thị
-                    </p>
+                </div>
+
+                <div class="hidden xl:flex items-center gap-2 text-xs font-mono bg-pink-900/50 px-3 py-1.5 rounded-lg border border-pink-800/70">
+                    <span class="text-pink-400">|V| =</span><b class="text-pink-200" x-text="analysis.vertex_count ?? 0"></b>
+                    <span class="text-pink-700">|</span>
+                    <span class="text-pink-400">|E| =</span><b class="text-fuchsia-300" x-text="analysis.edge_count ?? 0"></b>
+                    <span class="text-pink-700">|</span>
+                    <span class="text-pink-400">D =</span><b class="text-rose-300" x-text="analysis.density ?? 0"></b>
                 </div>
             </div>
+        </header>
 
-            <!-- Quick Stats Badge trên Header -->
-            <div class="hidden xl:flex items-center gap-2 text-xs font-mono bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700">
-                <span class="text-slate-400">|V| =</span><b class="text-teal-400" x-text="analysis.vertex_count ?? 0"></b>
-                <span class="text-slate-600">|</span>
-                <span class="text-slate-400">|E| =</span><b class="text-amber-400" x-text="analysis.edge_count ?? 0"></b>
-                <span class="text-slate-600">|</span>
-                <span class="text-slate-400">D =</span><b class="text-sky-400" x-text="analysis.density ?? 0"></b>
-            </div>
-
-            <!-- Action Buttons -->
-            <div class="flex items-center gap-1.5 sm:gap-2 text-xs font-semibold shrink-0">
-                <button @click="activeModal = 'theory'"
-                        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-teal-300 border border-slate-700 transition flex items-center gap-1.5">
-                    <span>📘</span><span class="hidden sm:inline">Lý thuyết</span>
-                </button>
-                <button @click="activeModal = 'matrix'"
-                        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
-                    <span>🔢</span><span class="hidden sm:inline">Ma trận A[u][v]</span>
-                </button>
-                <button @click="activeModal = 'flight_manager'"
-                        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition flex items-center gap-1.5">
-                    <span>⚙️</span><span class="hidden sm:inline">Sửa Đồ thị</span>
-                </button>
-                <button @click="activeModal = 'bookings_list'"
-                        class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-teal-600 hover:bg-teal-500 text-white transition flex items-center gap-1">
-                    <span>🎫</span><span x-text="bookings.length"></span>
-                </button>
-            </div>
-        </div>
-    </header>
-
-    <!-- 2. THANH THIẾT LẬP BÀI TOÁN (CONTROL BAR) -->
-    <section class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4">
-        <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 sm:p-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                <!-- Đỉnh nguồn s -->
-                <div class="lg:col-span-3">
-                    <label class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        <span>Đỉnh xuất phát (s)</span>
-                        <span class="font-mono text-teal-600" x-text="form.source"></span>
-                    </label>
-                    <select x-model="form.source" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
-                        <template x-for="v in activeVertices" :key="v.code">
-                            <option :value="v.code" x-text="`${v.code} — ${v.city} (${v.country})`"></option>
-                        </template>
-                    </select>
-                </div>
-
-                <!-- Đỉnh đích t -->
-                <div class="lg:col-span-3">
-                    <label class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        <span>Đỉnh đích (t)</span>
-                        <span class="font-mono text-rose-600" x-text="form.target"></span>
-                    </label>
-                    <select x-model="form.target" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 outline-none">
-                        <template x-for="v in activeVertices" :key="v.code">
-                            <option :value="v.code" x-text="`${v.code} — ${v.city} (${v.country})`"></option>
-                        </template>
-                    </select>
-                </div>
-
-                <!-- Hàm trọng số w(u,v) -->
-                <div class="lg:col-span-2">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Trọng số w(u, v)
-                    </label>
-                    <select x-model="form.criteria" @change="onCriteriaChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
-                        <option value="weight">Chi phí vé ($)</option>
-                        <option value="duration">Thời gian bay (h)</option>
-                    </select>
-                </div>
-
-                <!-- Thuật toán -->
-                <div class="lg:col-span-2">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Thuật toán giải
-                    </label>
-                    <select x-model="form.mode" @change="resetSimulation()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-medium bg-slate-50 focus:bg-white focus:ring-2 focus:ring-teal-500 outline-none">
-                        <option value="dijkstra">Dijkstra (Step-by-Step)</option>
-                        <option value="bellman_ford">Bellman-Ford</option>
-                        <option value="stopover">Qua đỉnh trung gian v'</option>
-                        <option value="max_stops">Giới hạn ≤ K cung</option>
-                    </select>
-                </div>
-
-                <!-- Nút Run -->
-                <div class="lg:col-span-2">
-                    <button @click="runSimulation()" :disabled="isSearching"
-                            class="w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 disabled:opacity-60 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2">
-                        <span x-show="!isSearching">▶ CHẠY MÔ PHỎNG</span>
-                        <span x-show="isSearching" x-cloak>Đang tính toán...</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Tùy chọn mở rộng cho bài toán quá cảnh / giới hạn số chặng -->
-            <div x-show="form.mode === 'stopover' || form.mode === 'max_stops'" x-cloak
-                 class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-4 text-xs bg-amber-50/80 px-3 py-2 rounded-xl border border-amber-200/70">
-                <template x-if="form.mode === 'stopover'">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-amber-900">Ràng buộc quá cảnh bắt buộc qua đỉnh v':</span>
-                        <select x-model="form.via" class="border border-amber-300 rounded-lg px-2.5 py-1 bg-white font-semibold">
-                            <template x-for="v in activeVertices" :key="'via' + v.code">
-                                <option :value="v.code" x-text="`${v.code} (${v.city})`"></option>
+        <!-- CONTROL BAR — nền hồng pastel -->
+        <section class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4">
+            <div class="bg-pink-50/60 rounded-2xl shadow-sm border border-pink-200/50 p-3.5 sm:p-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                    <div class="lg:col-span-3">
+                        <label class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-pink-600 mb-1">
+                            <span>Đỉnh xuất phát (s)</span>
+                            <span class="font-mono text-pink-700" x-text="form.source"></span>
+                        </label>
+                        <select x-model="form.source" class="w-full border border-pink-200 rounded-xl px-3 py-2 text-sm font-medium bg-white/70 focus:bg-white focus:ring-2 focus:ring-pink-400 focus:border-pink-400 outline-none">
+                            <template x-for="v in activeVertices" :key="v.code">
+                                <option :value="v.code" x-text="`${v.code} — ${v.city} (${v.country})`"></option>
                             </template>
                         </select>
-                        <span class="text-amber-700 font-mono text-[11px]">P*(s → t) = P*(s → v') ∪ P*(v' → t)</span>
-                    </div>
-                </template>
-                <template x-if="form.mode === 'max_stops'">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="font-bold text-amber-900">Số cung tối đa K:</span>
-                        <input type="number" min="1" max="8" x-model.number="form.max_flights" class="w-16 border border-amber-300 rounded-lg px-2 py-1 bg-white font-mono font-bold text-center">
-                        <span class="text-amber-700 text-[11px]">(Quy hoạch động Bellman-Ford giới hạn K bước lặp)</span>
-                    </div>
-                </template>
-            </div>
-        </div>
-    </section>
-
-    <!-- 3. WORKSPACE CHÍNH: BẢN ĐỒ (TRÁI) & BẢNG PHÂN TÍCH THUẬT TOÁN (PHẢI) -->
-    <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1">
-
-        <!-- CỘT TRÁI (7 CỘT): BẢN ĐỒ TRỰC QUAN + STEP PLAYER -->
-        <div class="lg:col-span-7 flex flex-col gap-4" :class="mobileTab !== 'map' ? 'hidden lg:flex' : 'flex'">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden flex flex-col">
-                <!-- Thanh điều khiển Step Player & Chỉnh tốc độ thời gian -->
-                <div class="px-3.5 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <span class="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse"></span>
-                        <span class="font-bold text-xs text-slate-700">Bản đồ Không gian Đồ thị</span>
                     </div>
 
-                    <!-- Controls khi có steps -->
-                    <div class="flex flex-wrap items-center gap-1.5 text-xs" x-show="steps.length > 0" x-cloak>
-                        <!-- Bộ chọn tốc độ chạy -->
-                        <div class="flex items-center bg-white border border-slate-300 rounded-lg px-2 py-1 shadow-2xs" title="Chỉnh khoảng thời gian mỗi bước">
-                            <span class="text-[11px] text-slate-500 mr-1">⏱ Tốc độ:</span>
-                            <select x-model.number="playDelay" @change="changePlaySpeed()"
-                                    class="text-[11px] font-mono font-bold text-teal-700 bg-transparent focus:outline-none cursor-pointer">
-                                <option :value="1500">0.5x (1.5s)</option>
-                                <option :value="800">1.0x (0.8s)</option>
-                                <option :value="400">2.0x (0.4s)</option>
-                                <option :value="150">4.0x (0.15s)</option>
-                            </select>
-                        </div>
-
-                        <div class="flex items-center bg-white border border-slate-300 rounded-lg overflow-hidden shadow-2xs">
-                            <button @click="goToStep(0)" class="px-2 py-1 hover:bg-slate-100 border-r" title="Về bước 0">⏮</button>
-                            <button @click="prevStep()" class="px-2 py-1 hover:bg-slate-100 border-r" title="Lùi 1 bước">◀</button>
-                            <button @click="toggleAutoPlay()"
-                                    class="px-3 py-1 font-bold transition"
-                                    :class="isPlaying ? 'bg-rose-600 text-white' : 'bg-teal-600 text-white hover:bg-teal-700'"
-                                    x-text="isPlaying ? '⏸ Dừng' : '▶ Chạy'"></button>
-                            <button @click="nextStep()" class="px-2 py-1 hover:bg-slate-100 border-l" title="Tiến 1 bước">▶</button>
-                            <button @click="goToStep(steps.length - 1)" class="px-2 py-1 hover:bg-slate-100 border-l" title="Đến bước cuối">⏭</button>
-                        </div>
-
-                        <span class="px-2 py-1 rounded-lg bg-slate-800 text-white font-mono text-[11px] font-bold"
-                              x-text="`Bước ${currentStepIndex}/${steps.length - 1}`"></span>
-                    </div>
-                </div>
-
-                <!-- Khung chứa Bản đồ Leaflet (Ép chiều cao rõ ràng để không bao giờ bị ẩn) -->
-                <div class="relative w-full h-[380px] sm:h-[460px] bg-slate-200">
-                    <div id="map-container" class="w-full h-full"></div>
-                </div>
-
-                <!-- Dòng giải thích toán học của bước hiện tại -->
-                <div class="px-4 py-3 bg-slate-900 text-teal-300 text-xs font-mono border-t border-slate-800 leading-relaxed"
-                     x-show="currentStep" x-cloak>
-                    <span class="text-slate-400 select-none">&gt; </span>
-                    <span x-text="currentStep?.explanation"></span>
-                </div>
-            </div>
-
-            <!-- Trạng thái Tập S, Hàng đợi Q & Relaxation ở bước hiện tại -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4" x-show="currentStep" x-cloak>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <div class="space-y-3">
-                        <div>
-                            <div class="font-bold text-slate-700 mb-1 flex items-center justify-between">
-                                <span>Hàng đợi ưu tiên Q (V \ S):</span>
-                                <span class="text-[10px] font-mono text-slate-400">Extract-Min(Q)</span>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5 min-h-[26px] p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                                <template x-for="q in (currentStep?.priority_queue || [])" :key="q.vertex">
-                                    <span class="px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-amber-900 font-mono font-semibold"
-                                          x-text="`${q.vertex}:${fmtNum(q.dist)}`"></span>
-                                </template>
-                                <span x-show="!(currentStep?.priority_queue || []).length" class="text-slate-400 font-mono">Q = ∅</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <div class="font-bold text-slate-700 mb-1 flex items-center justify-between">
-                                <span>Tập đỉnh đã cố định S:</span>
-                                <span class="text-[10px] font-mono text-slate-400">Closed Set</span>
-                            </div>
-                            <div class="flex flex-wrap gap-1.5 min-h-[26px] p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                                <template x-for="c in (currentStep?.visited_set || [])" :key="c">
-                                    <span class="px-2 py-0.5 rounded-md bg-emerald-100 border border-emerald-300 text-emerald-800 font-mono font-bold" x-text="c"></span>
-                                </template>
-                                <span x-show="!(currentStep?.visited_set || []).length" class="text-slate-400 font-mono">S = ∅</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div class="font-bold text-slate-700 mb-1 flex items-center justify-between">
-                            <span>Thư giãn cung kề (Relaxation):</span>
-                            <span class="text-[10px] font-mono text-slate-400">d[u] + w(u,v) &lt; d[v]</span>
-                        </div>
-                        <div class="space-y-1.5 max-h-[124px] overflow-y-auto custom-scroll p-2 rounded-xl bg-slate-50 border border-slate-200/70">
-                            <template x-for="(r, i) in (currentStep?.relaxed_edges || [])" :key="i">
-                                <div class="flex items-center justify-between rounded-lg px-2.5 py-1 font-mono text-[11px]"
-                                     :class="r.status === 'updated' ? 'bg-amber-100/80 text-amber-950 border border-amber-300' : 'bg-rose-50 text-rose-700 border border-rose-200'">
-                                    <span class="font-bold" x-text="`${r.from} ➔ ${r.to}`"></span>
-                                    <span x-text="`${fmtNum(r.old_dist)} → ${fmtNum(r.new_dist)}`"></span>
-                                    <span class="px-1.5 py-0.2 rounded text-[10px] font-bold uppercase"
-                                          :class="r.status === 'updated' ? 'bg-amber-500 text-white' : 'bg-rose-200 text-rose-800'"
-                                          x-text="r.status === 'updated' ? 'Cập nhật' : 'Bỏ qua'"></span>
-                                </div>
+                    <div class="lg:col-span-3">
+                        <label class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-pink-600 mb-1">
+                            <span>Đỉnh đích (t)</span>
+                            <span class="font-mono text-rose-700" x-text="form.target"></span>
+                        </label>
+                        <select x-model="form.target" class="w-full border border-pink-200 rounded-xl px-3 py-2 text-sm font-medium bg-white/70 focus:bg-white focus:ring-2 focus:ring-pink-400 focus:border-pink-400 outline-none">
+                            <template x-for="v in activeVertices" :key="v.code">
+                                <option :value="v.code" x-text="`${v.code} — ${v.city} (${v.country})`"></option>
                             </template>
-                            <div x-show="!(currentStep?.relaxed_edges || []).length" class="text-slate-400 italic py-2 text-center">
-                                Không có cung nào được xét ở bước này.
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- CỘT PHẢI (5 CỘT): HỆ THỐNG TAB THUẬT TOÁN, KẾT QUẢ & CẤU TRÚC ĐỒ THỊ -->
-        <div class="lg:col-span-5 flex flex-col gap-4"
-             :class="mobileTab === 'map' ? 'hidden lg:flex' : 'flex'">
-
-            <!-- Thanh chuyển Tab nội bộ của Cột Phải (trên Desktop) -->
-            <div class="hidden lg:grid grid-cols-3 bg-white p-1 rounded-xl shadow-sm border border-slate-200/80 text-xs font-bold">
-                <button @click="rightTab = 'trace'"
-                        :class="rightTab === 'trace' ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
-                        class="py-2 rounded-lg transition">
-                    📊 Trace & Mã giả
-                </button>
-                <button @click="rightTab = 'result'"
-                        :class="rightTab === 'result' ? 'bg-teal-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
-                        class="py-2 rounded-lg transition">
-                    🛤️ Lộ trình Tối ưu
-                </button>
-                <button @click="rightTab = 'graph_info'"
-                        :class="rightTab === 'graph_info' ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'"
-                        class="py-2 rounded-lg transition">
-                    🕸️ Danh sách kề
-                </button>
-            </div>
-
-            <!-- TAB 1: BẢNG TRACE TABLE & MÃ GIẢ -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 space-y-4"
-                 x-show="(isDesktop && rightTab === 'trace') || (!isDesktop && mobileTab === 'trace')">
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <h3 class="font-bold text-sm text-slate-800">Bảng vết nhãn (d[v], prev[v])</h3>
-                        <span class="text-[11px] font-mono text-slate-400">Click dòng để nhảy bước</span>
+                        </select>
                     </div>
 
-                    <template x-if="steps.length === 0">
-                        <div class="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-5 text-center">
-                            Nhấn <b>CHẠY MÔ PHỎNG</b> ở chế độ Dijkstra để sinh bảng vết từng bước lặp.
-                        </div>
-                    </template>
-
-                    <div x-show="steps.length > 0" x-cloak class="max-h-[310px] overflow-auto custom-scroll border border-slate-200 rounded-xl trace-sticky">
-                        <table class="w-full text-[11px] font-mono border-collapse">
-                            <thead>
-                                <tr class="bg-slate-100 text-slate-700">
-                                    <th class="px-2.5 py-2 text-left border-b bg-slate-100">Bước</th>
-                                    <th class="px-2 py-2 text-left border-b">u</th>
-                                    <template x-for="c in traceCodes" :key="'h' + c">
-                                        <th class="px-2 py-2 text-center border-b" x-text="c"></th>
-                                    </template>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <template x-for="(st, idx) in steps" :key="idx">
-                                    <tr @click="goToStep(idx); if(!isDesktop) mobileTab = 'map'"
-                                        class="cursor-pointer border-b border-slate-100 hover:bg-teal-50/70 transition"
-                                        :class="idx === currentStepIndex ? 'bg-teal-100/90 font-bold' : ''">
-                                        <td class="px-2.5 py-1.5 bg-inherit" x-text="'#' + idx"></td>
-                                        <td class="px-2 py-1.5 text-teal-700 font-bold" x-text="st.current_u || '–'"></td>
-                                        <template x-for="c in traceCodes" :key="idx + c">
-                                            <td class="px-2 py-1.5 text-center whitespace-nowrap"
-                                                :class="cellClass(st, c)"
-                                                x-text="cellText(st, c)"></td>
-                                        </template>
-                                    </tr>
-                                </template>
-                            </tbody>
-                        </table>
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-pink-600 mb-1">
+                            Trọng số w(u, v)
+                        </label>
+                        <select x-model="form.criteria" @change="onCriteriaChange()" class="w-full border border-pink-200 rounded-xl px-3 py-2 text-sm font-medium bg-white/70 focus:bg-white focus:ring-2 focus:ring-pink-400 outline-none">
+                            <option value="weight">Chi phí vé ($)</option>
+                            <option value="duration">Thời gian bay (h)</option>
+                        </select>
                     </div>
-                </div>
 
-                <!-- Mã giả đồng bộ -->
-                <div class="border-t border-slate-100 pt-3">
-                    <div class="flex items-center justify-between mb-1.5">
-                        <span class="font-bold text-xs text-slate-700">Mã giả Thuật toán Dijkstra</span>
-                        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 text-slate-600">O(|V|² + |E|)</span>
+                    <div class="lg:col-span-2">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-pink-600 mb-1">
+                            Thuật toán giải
+                        </label>
+                        <select x-model="form.mode" @change="resetSimulation()" class="w-full border border-pink-200 rounded-xl px-3 py-2 text-sm font-medium bg-white/70 focus:bg-white focus:ring-2 focus:ring-pink-400 outline-none">
+                            <option value="dijkstra">Dijkstra (Step)</option>
+                            <option value="bellman_ford">Bellman-Ford</option>
+                            <option value="stopover">Qua đỉnh v'</option>
+                            <option value="max_stops">Giới hạn ≤ K</option>
+                        </select>
                     </div>
-                    <pre class="text-[11px] font-mono bg-slate-900 text-slate-300 p-3 rounded-xl overflow-x-auto leading-relaxed"><code><span :class="currentStepIndex === 0 && steps.length ? 'bg-teal-600/50 text-white px-1 rounded' : ''">1. ∀v ∈ V: d[v] ← ∞, prev[v] ← null; d[s] ← 0; S ← ∅</span>
-<span :class="currentStepIndex > 0 ? 'text-teal-300' : ''">2. While V \ S ≠ ∅:</span>
-<span :class="currentStepIndex > 0 ? 'bg-amber-500/30 text-amber-200 px-1 rounded' : ''">3.   u ← argmin_{v ∉ S} d[v]   // Chọn đỉnh nhãn nhỏ nhất</span>
-<span :class="currentStepIndex > 0 ? 'bg-emerald-600/30 text-emerald-200 px-1 rounded' : ''">4.   S ← S ∪ {u}               // Cố định đỉnh u</span>
-5.   For each (u, v) ∈ Adj[u] with v ∉ S:
-<span :class="(currentStep?.relaxed_edges || []).length ? 'bg-sky-600/40 text-sky-200 px-1 rounded' : ''">6.     If d[u] + w(u,v) &lt; d[v]: d[v] ← d[u] + w(u,v); prev[v] ← u</span></code></pre>
-                </div>
-            </div>
 
-            <!-- TAB 2: KẾT QUẢ LỘ TRÌNH TỐI ƯU & ĐẶT VÉ -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4"
-                 x-show="(isDesktop && rightTab === 'result') || (!isDesktop && mobileTab === 'result')">
-                <div class="flex items-center justify-between mb-3">
-                    <h3 class="font-bold text-sm text-slate-800">Kết quả Đường đi Ngắn nhất P*</h3>
-                    <span x-show="simResult" class="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200"
-                          x-text="simResult?.algorithm || 'Dijkstra'"></span>
-                </div>
-
-                <template x-if="!simResult">
-                    <div class="text-xs text-slate-500 bg-slate-50 border border-dashed border-slate-300 rounded-xl p-6 text-center">
-                        Chưa có dữ liệu chạy. Hãy chọn cặp đỉnh <b>(s, t)</b> và bấm <b>CHẠY MÔ PHỎNG</b>.
-                    </div>
-                </template>
-
-                <template x-if="simResult && !hasPath">
-                    <div class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
-                        <div class="font-bold text-sm">Không tồn tại đường đi có hướng từ <span x-text="simResult.start"></span> đến <span x-text="simResult.target"></span>!</div>
-                        <p class="text-rose-600">
-                            Kiểm tra bằng BFS: Đỉnh <b x-text="simResult.target"></b> không thuộc tập đỉnh đạt được từ <b x-text="simResult.start"></b> (đồ thị không liên thông mạnh hoặc đỉnh cô lập).
-                        </p>
-                    </div>
-                </template>
-
-                <template x-if="simResult && hasPath">
-                    <div class="space-y-3">
-                        <!-- Header kết quả -->
-                        <div class="rounded-xl bg-gradient-to-r from-slate-900 to-teal-900 text-white p-4">
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <div class="text-2xl font-black font-mono" x-text="pathCodes[0]"></div>
-                                    <div class="text-[11px] text-slate-300" x-text="cityOf(pathCodes[0])"></div>
-                                </div>
-                                <div class="flex-1 px-4 text-center">
-                                    <div class="text-xs font-mono text-teal-300" x-text="`${legs.length} cung (chặng)`"></div>
-                                    <div class="border-t border-dashed border-teal-500/50 my-1.5"></div>
-                                    <div class="text-[11px] text-slate-300" x-text="`CPU: ${simResult.exec_time_ms} ms`"></div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="text-2xl font-black font-mono" x-text="pathCodes[pathCodes.length - 1]"></div>
-                                    <div class="text-[11px] text-slate-300" x-text="cityOf(pathCodes[pathCodes.length - 1])"></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Chuỗi đỉnh -->
-                        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                            <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Chuỗi đỉnh tối ưu P*</div>
-                            <div class="flex flex-wrap items-center gap-1.5 font-mono text-xs font-bold">
-                                <template x-for="(c, i) in pathCodes" :key="c + i">
-                                    <span class="flex items-center gap-1.5">
-                                        <span class="px-2.5 py-1 rounded-lg bg-teal-600 text-white shadow-2xs" x-text="c"></span>
-                                        <span x-show="i < pathCodes.length - 1" class="text-slate-400">➔</span>
-                                    </span>
-                                </template>
-                            </div>
-                        </div>
-
-                        <!-- Chi tiết từng cung -->
-                        <div class="space-y-2 max-h-48 overflow-y-auto custom-scroll">
-                            <template x-for="(leg, i) in legs" :key="i">
-                                <div class="flex items-center justify-between text-xs border border-slate-200 rounded-xl p-2.5 hover:bg-slate-50">
-                                    <div>
-                                        <div class="font-bold font-mono text-slate-800" x-text="`Cung ${i + 1}: ${leg.from} ➔ ${leg.to}`"></div>
-                                        <div class="text-[11px] text-slate-500" x-text="`${leg.flight_no} • ${leg.airline}`"></div>
-                                    </div>
-                                    <div class="text-right font-mono">
-                                        <div class="text-emerald-700 font-bold" x-text="fmtMoney(leg.price)"></div>
-                                        <div class="text-slate-500" x-text="fmtHours(leg.duration)"></div>
-                                    </div>
-                                </div>
-                            </template>
-                        </div>
-
-                        <!-- Tổng trọng số -->
-                        <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200 space-y-1 text-xs">
-                            <div class="flex justify-between">
-                                <span class="text-slate-600">Tổng trọng số chi phí:</span>
-                                <span class="font-mono font-bold text-emerald-800" x-text="fmtMoney(totals.price)"></span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-600">Tổng trọng số thời gian:</span>
-                                <span class="font-mono font-bold text-slate-800" x-text="fmtHours(totals.duration)"></span>
-                            </div>
-                        </div>
-
-                        <button @click="openCheckout()"
-                                class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl text-sm shadow-sm transition">
-                            🎫 Xuất vé cho lộ trình này
+                    <div class="lg:col-span-2">
+                        <button @click="runSimulation()" :disabled="isSearching"
+                                class="w-full bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 disabled:opacity-60 text-white font-bold py-2.5 px-4 rounded-xl text-sm shadow-md shadow-pink-500/30 transition flex items-center justify-center gap-2">
+                            <span x-show="!isSearching">▶ CHẠY</span>
+                            <span x-show="isSearching" x-cloak>...</span>
                         </button>
                     </div>
-                </template>
-            </div>
-
-            <!-- TAB 3: DANH SÁCH KỀ (ADJACENCY LIST) -->
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4"
-                 x-show="isDesktop && rightTab === 'graph_info'" x-cloak>
-                <div class="flex items-center justify-between mb-2">
-                    <h3 class="font-bold text-sm text-slate-800">Biểu diễn Danh sách kề Adj[u]</h3>
-                    <span class="text-[11px] font-mono text-slate-400">Không gian O(|V| + |E|)</span>
                 </div>
-                <div class="space-y-2 max-h-[460px] overflow-y-auto custom-scroll pr-1 text-xs font-mono">
-                    <template x-for="v in activeVertices" :key="'adj' + v.code">
-                        <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
-                            <div class="font-bold text-teal-700 mb-1" x-text="`Adj[${v.code}] (${v.city}):`"></div>
-                            <div class="flex flex-wrap gap-1.5">
-                                <template x-for="e in edges.filter(x => x.source === v.code)" :key="e.id">
-                                    <span class="px-2 py-0.5 rounded bg-white border border-slate-300 text-[11px]"
-                                          x-text="`➔ ${e.target} ($${e.weight} | ${e.duration}h)`"></span>
+
+                <div x-show="form.mode === 'stopover' || form.mode === 'max_stops'" x-cloak
+                     class="mt-3 pt-3 border-t border-pink-100 flex flex-wrap items-center gap-4 text-xs bg-white/50 px-3 py-2 rounded-xl border border-pink-200/50">
+                    <template x-if="form.mode === 'stopover'">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-pink-900">Quá cảnh qua v':</span>
+                            <select x-model="form.via" class="border border-pink-300 rounded-lg px-2.5 py-1 bg-white font-semibold">
+                                <template x-for="v in activeVertices" :key="'via' + v.code">
+                                    <option :value="v.code" x-text="`${v.code} (${v.city})`"></option>
                                 </template>
-                                <span x-show="edges.filter(x => x.source === v.code).length === 0" class="text-slate-400 italic">∅ (Đỉnh treo / Cô lập)</span>
-                            </div>
+                            </select>
+                        </div>
+                    </template>
+                    <template x-if="form.mode === 'max_stops'">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-bold text-pink-900">Số cung K:</span>
+                            <input type="number" min="1" max="8" x-model.number="form.max_flights" class="w-16 border border-pink-300 rounded-lg px-2 py-1 bg-white font-mono font-bold text-center">
                         </div>
                     </template>
                 </div>
             </div>
-        </div>
-    </main>
+        </section>
 
-    <!-- 4. BOTTOM NAVIGATION BAR CHO MOBILE / TABLET -->
-    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-[1000] bg-white border-t border-slate-200 shadow-lg grid grid-cols-3 text-[11px] font-bold">
-        <button @click="mobileTab = 'map'"
-                :class="mobileTab === 'map' ? 'text-teal-600 bg-teal-50/60 border-t-2 border-teal-600' : 'text-slate-500'"
-                class="py-2.5 flex flex-col items-center gap-0.5">
-            <span>🗺️</span>
-            <span>Bản đồ & Step</span>
+        <!-- MAIN WORKSPACE -->
+        <main class="max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-4 flex-1">
+            <!-- Grid Layout: 8 Cột Trái | 4 Cột Phải -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+                
+                <!-- ══════════ HÀNG 1: MAP & RESULT ══════════ -->
+                
+                <!-- CỘT TRÁI: MAP -->
+                <div class="lg:col-span-8 flex flex-col gap-4" :class="mobileTab !== 'map' ? 'hidden lg:flex' : 'flex'">
+                    <!-- MAP HERO -->
+                    <div class="bg-white rounded-2xl shadow-md shadow-pink-200/40 border border-pink-200/70 overflow-hidden flex flex-col">
+                        <div class="px-3.5 py-2.5 bg-gradient-to-r from-pink-50 to-rose-50 border-b border-pink-200 flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2.5 h-2.5 rounded-full bg-pink-500 animate-pulse"></span>
+                                <span class="font-bold text-xs text-pink-900">Bản đồ</span>
+                                <span class="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded bg-pink-100 text-pink-700 border border-pink-200">✈ Bay đều</span>
+                            </div>
+
+                            <div class="flex flex-wrap items-center gap-1.5 text-xs" x-show="steps.length > 0" x-cloak>
+                                <div class="flex items-center bg-white border border-pink-300 rounded-lg px-2 py-1 shadow-2xs">
+                                    <span class="text-[11px] text-pink-500 mr-1">⏱</span>
+                                    <select x-model.number="playDelay" @change="changePlaySpeed()" class="text-[11px] font-mono font-bold text-pink-700 bg-transparent focus:outline-none cursor-pointer">
+                                        <option :value="1500">0.5x</option>
+                                        <option :value="800">1.0x</option>
+                                        <option :value="400">2.0x</option>
+                                        <option :value="150">4.0x</option>
+                                    </select>
+                                </div>
+
+                                <div class="flex items-center bg-white border border-pink-300 rounded-lg overflow-hidden shadow-2xs">
+                                    <button @click="goToStep(0)" class="px-2 py-1 hover:bg-pink-50 border-r border-pink-200">⏮</button>
+                                    <button @click="prevStep()" class="px-2 py-1 hover:bg-pink-50 border-r border-pink-200">◀</button>
+                                    <button @click="toggleAutoPlay()" class="px-3 py-1 font-bold transition" :class="isPlaying ? 'bg-rose-600 text-white' : 'bg-pink-600 text-white hover:bg-pink-700'" x-text="isPlaying ? '⏸' : '▶'"></button>
+                                    <button @click="nextStep()" class="px-2 py-1 hover:bg-pink-50 border-l border-pink-200">▶</button>
+                                    <button @click="goToStep(steps.length - 1)" class="px-2 py-1 hover:bg-pink-50 border-l border-pink-200">⏭</button>
+                                </div>
+                                <span class="px-2 py-1 rounded-lg bg-pink-700 text-white font-mono text-[11px] font-bold" x-text="`Bước ${currentStepIndex}/${steps.length - 1}`"></span>
+                            </div>
+                        </div>
+
+                        <div class="relative w-full h-[420px] sm:h-[520px] bg-pink-100/40">
+                            <div id="map-container" class="w-full h-full"></div>
+                            <div class="absolute top-3 left-3 z-[400] flex flex-col gap-2 pointer-events-none">
+                                <div class="map-overlay-badge">
+                                    <span class="dot" x-show="isSearching || steps.length > 0"></span>
+                                    <span class="text-pink-300/80">Thuật toán:</span>
+                                    <span class="text-pink-200" x-text="simResult?.algorithm || (isSearching ? 'Đang chạy…' : 'Chưa chạy')"></span>
+                                </div>
+                                <div class="map-overlay-badge">
+                                    <span class="text-pink-300/80">w(u,v) =</span>
+                                    <span class="text-fuchsia-200" x-text="form.criteria === 'weight' ? 'Giá ($)' : 'Thời gian (h)'"></span>
+                                </div>
+                                <div class="map-overlay-badge" x-show="steps.length > 0" x-cloak>
+                                    <span class="text-pink-300/80">Bước</span>
+                                    <span class="text-pink-200" x-text="`${currentStepIndex}/${steps.length - 1}`"></span>
+                                    <span class="text-pink-400" x-text="currentStep?.current_u ? `· u = ${currentStep.current_u}` : ''"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-4 py-3 bg-pink-950 text-pink-200 text-xs font-mono border-t border-pink-800 leading-relaxed" x-show="currentStep" x-cloak>
+                            <span class="text-pink-500 select-none">&gt; </span>
+                            <span x-text="currentStep?.explanation"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI: LỘ TRÌNH TỐI ƯU + 3 BOX LIVE STEP DATA -->
+                <div class="lg:col-span-4 flex flex-col gap-4" :class="mobileTab !== 'result' ? 'hidden lg:flex' : 'flex'">
+                    <div class="bg-white rounded-2xl shadow-sm border border-pink-200/70 p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-sm text-pink-900">🛤️ Lộ trình Tối ưu</h3>
+                            <span x-show="simResult" class="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-pink-100 text-pink-700 border border-pink-300" x-text="simResult?.algorithm || 'Dijkstra'"></span>
+                        </div>
+
+                        <template x-if="!simResult">
+                            <div class="text-xs text-pink-500 bg-pink-50/60 border border-dashed border-pink-300 rounded-xl p-5 text-center">
+                                Chưa có dữ liệu. Bấm <b>CHẠY</b>.
+                            </div>
+                        </template>
+
+                        <template x-if="simResult && !hasPath">
+                            <div class="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-4 space-y-2">
+                                <div class="font-bold text-sm">Không tồn tại đường đi từ <span x-text="simResult.start"></span> đến <span x-text="simResult.target"></span>!</div>
+                                <p class="text-rose-600">Kiểm tra BFS: đỉnh đích không thuộc tập đạt được.</p>
+                            </div>
+                        </template>
+
+                        <template x-if="simResult && hasPath">
+                            <div class="space-y-3">
+                                <div class="rounded-xl bg-gradient-to-r from-pink-950 to-rose-900 text-white p-3 shadow-inner">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <div class="text-xl font-black font-mono" x-text="pathCodes[0]"></div>
+                                            <div class="text-[10px] text-pink-300" x-text="cityOf(pathCodes[0])"></div>
+                                        </div>
+                                        <div class="flex-1 px-3 text-center">
+                                            <div class="text-[11px] font-mono text-pink-300" x-text="`${legs.length} chặng`"></div>
+                                            <div class="border-t border-dashed border-pink-500/50 my-1"></div>
+                                            <div class="text-[10px] text-pink-400" x-text="`${simResult.exec_time_ms} ms`"></div>
+                                        </div>
+                                        <div class="text-right">
+                                            <div class="text-xl font-black font-mono" x-text="pathCodes[pathCodes.length - 1]"></div>
+                                            <div class="text-[10px] text-pink-300" x-text="cityOf(pathCodes[pathCodes.length - 1])"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="p-2.5 rounded-lg bg-pink-50 border border-pink-200">
+                                    <div class="text-[10px] font-bold uppercase text-pink-500 mb-1">Chuỗi đỉnh</div>
+                                    <div class="flex flex-wrap items-center gap-1 font-mono text-[11px] font-bold">
+                                        <template x-for="(c, i) in pathCodes" :key="c + i">
+                                            <span class="flex items-center gap-1">
+                                                <span class="px-2 py-0.5 rounded bg-pink-600 text-white shadow-sm" x-text="c"></span>
+                                                <span x-show="i < pathCodes.length - 1" class="text-pink-400">➔</span>
+                                            </span>
+                                        </template>
+                                    </div>
+                                </div>
+
+                                <div class="space-y-1.5 max-h-[190px] overflow-y-auto custom-scroll pr-1">
+                                    <template x-for="(leg, i) in legs" :key="i">
+                                        <div class="flex items-center justify-between text-[11px] border border-pink-200 rounded-lg p-2 hover:bg-pink-50/60 transition">
+                                            <div>
+                                                <div class="font-bold font-mono text-pink-900" x-text="`${i + 1}. ${leg.from} ➔ ${leg.to}`"></div>
+                                                <div class="text-[10px] text-pink-500" x-text="`${leg.flight_no} • ${leg.airline}`"></div>
+                                            </div>
+                                            <div class="text-right font-mono">
+                                                <div class="text-pink-700 font-bold" x-text="fmtMoney(leg.price)"></div>
+                                                <div class="text-pink-500 text-[10px]" x-text="fmtHours(leg.duration)"></div>
+                                            </div>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div class="p-3 rounded-xl bg-gradient-to-r from-pink-100 to-rose-100 border border-pink-300 space-y-1.5 text-[11px] shadow-sm">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-pink-700 font-semibold">Tổng chi phí:</span>
+                                        <span class="font-mono font-bold text-pink-900 text-sm" x-text="fmtMoney(totals.price)"></span>
+                                    </div>
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-pink-700 font-semibold">Tổng giờ bay:</span>
+                                        <span class="font-mono font-bold text-pink-900 text-sm" x-text="fmtHours(totals.duration)"></span>
+                                    </div>
+                                </div>
+
+                                <button @click="openCheckout()" class="w-full bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-700 hover:to-rose-700 text-white font-bold py-2.5 rounded-xl text-sm shadow-md shadow-pink-500/30 transition">
+                                    🎫 Xuất vé hành trình này
+                                </button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- LIVE STEP DATA (3 cards) — chuyển sang cột phải, nền nhạt -->
+                    <div class="grid grid-cols-1 gap-3" x-show="currentStep" x-cloak>
+
+                        <!-- Hàng đợi Q -->
+                        <div class="bg-pink-50/50 rounded-xl border border-pink-100 p-3 shadow-sm flex flex-col">
+                            <div class="font-bold text-xs text-pink-700 mb-1.5 flex items-center justify-between">
+                                <span>🎯 Hàng đợi Q</span>
+                                <span class="text-[10px] font-mono text-pink-300">Extract-Min</span>
+                            </div>
+                            <div class="flex-1 flex flex-wrap gap-1.5 content-start min-h-[26px]">
+                                <template x-for="q in (currentStep?.priority_queue || [])" :key="q.vertex">
+                                    <span class="px-2 py-0.5 rounded-md bg-yellow-50 border border-yellow-200 text-yellow-800 font-mono text-[11px] font-semibold h-fit" x-text="`${q.vertex}:${fmtNum(q.dist)}`"></span>
+                                </template>
+                                <span x-show="!(currentStep?.priority_queue || []).length" class="text-pink-200 font-mono text-xs my-auto">Q = ∅</span>
+                            </div>
+                        </div>
+
+                        <!-- Tập đã cố định S -->
+                        <div class="bg-pink-50/50 rounded-xl border border-pink-100 p-3 shadow-sm flex flex-col">
+                            <div class="font-bold text-xs text-pink-700 mb-1.5 flex items-center justify-between">
+                                <span>✅ Tập đã cố định S</span>
+                                <span class="text-[10px] font-mono text-pink-300">Closed Set</span>
+                            </div>
+                            <div class="flex-1 flex flex-wrap gap-1.5 content-start min-h-[26px]">
+                                <template x-for="c in (currentStep?.visited_set || [])" :key="c">
+                                    <span class="px-2 py-0.5 rounded-md bg-purple-50 border border-purple-200 text-purple-700 font-mono text-[11px] font-bold h-fit" x-text="c"></span>
+                                </template>
+                                <span x-show="!(currentStep?.visited_set || []).length" class="text-pink-200 font-mono text-xs my-auto">S = ∅</span>
+                            </div>
+                        </div>
+
+                        <!-- Relaxation -->
+                        <div class="bg-pink-50/50 rounded-xl border border-pink-100 p-3 shadow-sm flex flex-col">
+                            <div class="font-bold text-xs text-pink-700 mb-1.5 flex items-center justify-between">
+                                <span>🔀 Relaxation</span>
+                                <span class="text-[10px] font-mono text-pink-300">d[u]+w &lt; d[v]</span>
+                            </div>
+                            <div class="flex-1 space-y-1 max-h-[110px] overflow-y-auto custom-scroll">
+                                <template x-for="(r, i) in (currentStep?.relaxed_edges || [])" :key="i">
+                                    <div class="flex items-center justify-between rounded px-2 py-0.5 font-mono text-[10px]" :class="r.status === 'updated' ? 'bg-amber-50/70 text-amber-800 border border-amber-100' : 'bg-rose-50/70 text-rose-600 border border-rose-100'">
+                                        <span class="font-bold" x-text="`${r.from}➔${r.to}`"></span>
+                                        <span x-text="`${fmtNum(r.old_dist)}→${fmtNum(r.new_dist)}`"></span>
+                                    </div>
+                                </template>
+                                <div x-show="!(currentStep?.relaxed_edges || []).length" class="text-pink-300 italic text-center text-[11px] py-1">Không có cung nào được xét.</div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- ══════════ HÀNG 2: TRACE & STATS ══════════ -->
+
+                <!-- CỘT TRÁI: BẢNG KẾT QUẢ (TRACE) -->
+                <div class="lg:col-span-8 flex flex-col gap-4" :class="mobileTab !== 'trace' ? 'hidden lg:flex' : 'flex'">
+                    <div class="bg-white rounded-2xl shadow-sm border border-pink-200/70 p-4 space-y-4 flex flex-col flex-1">
+                        <div class="flex-1">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="font-bold text-sm text-pink-900">📊 Bảng Kết Quả (Trace)</h3>
+                                <div class="flex items-center gap-1.5" x-show="steps.length > 0" x-cloak>
+                                    <span class="text-[10px] font-mono text-pink-400 mr-1 hidden sm:inline">Click dòng → nhảy</span>
+                                    <div class="flex items-center bg-white border border-pink-300 rounded-lg overflow-hidden shadow-sm">
+                                        <button @click="prevStep()" class="px-2 py-1 hover:bg-pink-50 text-pink-700">◀</button>
+                                        <button @click="toggleAutoPlay()" class="px-3 py-1 font-bold transition border-l border-r border-pink-200" :class="isPlaying ? 'bg-rose-100 text-rose-700' : 'bg-pink-100 text-pink-700 hover:bg-pink-200'" x-text="isPlaying ? '⏸' : '▶'"></button>
+                                        <button @click="nextStep()" class="px-2 py-1 hover:bg-pink-50 text-pink-700">▶</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <template x-if="steps.length === 0">
+                                <div class="text-xs text-pink-500 bg-pink-50/60 border border-dashed border-pink-300 rounded-xl p-5 text-center">
+                                    Nhấn <b>CHẠY MÔ PHỎNG</b> để sinh bảng kết quả.
+                                </div>
+                            </template>
+
+                            <div x-show="steps.length > 0" x-cloak class="max-h-[340px] overflow-auto custom-scroll border border-pink-200 rounded-xl trace-sticky">
+                                <table class="w-full text-[11px] font-mono border-collapse">
+                                    <thead>
+                                        <tr class="bg-pink-100 text-pink-900">
+                                            <th class="px-2.5 py-2 text-left border-b border-pink-200">Bước</th>
+                                            <th class="px-2 py-2 text-left border-b border-pink-200">u</th>
+                                            <template x-for="c in traceCodes" :key="'h' + c">
+                                                <th class="px-2 py-2 text-center border-b border-pink-200" x-text="c"></th>
+                                            </template>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <template x-for="(st, idx) in steps" :key="idx">
+                                            <tr @click="goToStep(idx)" class="cursor-pointer border-b border-pink-100 hover:bg-pink-50 transition" :class="idx === currentStepIndex ? 'bg-pink-100 font-bold' : ''">
+                                                <td class="px-2.5 py-1.5" x-text="'#' + idx"></td>
+                                                <td class="px-2 py-1.5 text-pink-700 font-bold" x-text="st.current_u || '–'"></td>
+                                                <template x-for="c in traceCodes" :key="idx + c">
+                                                    <td class="px-2 py-1.5 text-center whitespace-nowrap" :class="cellClass(st, c)" x-text="cellText(st, c)"></td>
+                                                </template>
+                                            </tr>
+                                        </template>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="border-t border-pink-100 pt-3 mt-auto">
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="font-bold text-xs text-pink-900">Mã giả Dijkstra</span>
+                                <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-pink-100 text-pink-700">O(|V|² + |E|)</span>
+                            </div>
+                            <pre class="text-[11px] font-mono bg-pink-950 text-pink-200 p-3 rounded-xl overflow-x-auto leading-relaxed"><code><span :class="currentStepIndex === 0 && steps.length ? 'bg-pink-600/70 text-white px-1 rounded' : ''">1. ∀v ∈ V: d[v] ← ∞, prev[v] ← null; d[s] ← 0; S ← ∅</span>
+<span :class="currentStepIndex > 0 ? 'text-pink-300' : ''">2. While V \ S ≠ ∅:</span>
+<span :class="currentStepIndex > 0 ? 'bg-amber-500/30 text-amber-200 px-1 rounded' : ''">3.   u ← argmin_{v ∉ S} d[v]</span>
+<span :class="currentStepIndex > 0 ? 'bg-purple-500/40 text-purple-200 px-1 rounded' : ''">4.   S ← S ∪ {u}</span>
+5.   For each (u, v) ∈ Adj[u] with v ∉ S:
+<span :class="(currentStep?.relaxed_edges || []).length ? 'bg-pink-600/50 text-pink-200 px-1 rounded' : ''">6.     If d[u] + w(u,v) &lt; d[v]: d[v] ← d[u] + w; prev[v] ← u</span></code></pre>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CỘT PHẢI: BẢNG THỐNG KÊ (STATS) -->
+                <div class="lg:col-span-4 flex flex-col gap-4" :class="mobileTab !== 'stats' ? 'hidden lg:flex' : 'flex'">
+                    <div class="bg-white rounded-2xl shadow-sm border border-pink-200/70 p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="font-bold text-sm text-pink-900">📈 Bảng thống kê</h3>
+                            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-pink-100 text-pink-600">live</span>
+                        </div>
+
+                        <div class="mb-3 p-2.5 rounded-lg bg-gradient-to-r from-pink-500 to-rose-500 text-white text-xs shadow-sm">
+                            <div class="flex items-center justify-between">
+                                <span class="font-bold" x-text="statsData.algorithm"></span>
+                                <span class="px-2 py-0.5 rounded bg-white/25 text-[10px] font-bold" x-text="statsData.status"></span>
+                            </div>
+                            <div class="mt-1 font-mono text-[11px] opacity-90">
+                                <span x-text="statsData.start"></span> ➔ <span x-text="statsData.target"></span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="text-[10px] font-bold uppercase text-pink-600 mb-1.5 flex items-center gap-1">
+                                <span>⚡</span> Hiệu năng
+                            </div>
+                            <div class="space-y-1 text-[11px] font-mono">
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Số bước lặp</span>
+                                    <span class="font-bold text-pink-800" x-text="statsData.steps"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Đỉnh đã cố định</span>
+                                    <span class="font-bold text-pink-800" x-text="statsData.visited"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Cạnh đã xét</span>
+                                    <span class="font-bold text-pink-800" x-text="statsData.totalRelaxed"></span>
+                                </div>
+                                <div class="flex justify-between pl-3">
+                                    <span class="text-emerald-600">↳ Cập nhật</span>
+                                    <span class="text-emerald-700" x-text="statsData.totalUpdated"></span>
+                                </div>
+                                <div class="flex justify-between pl-3">
+                                    <span class="text-rose-500">↳ Bỏ qua</span>
+                                    <span class="text-rose-600" x-text="statsData.totalIgnored"></span>
+                                </div>
+                                <div class="flex justify-between pt-1 border-t border-pink-100 mt-1">
+                                    <span class="text-pink-500">Thời gian CPU</span>
+                                    <span class="font-bold text-fuchsia-700" x-text="statsData.execTime !== null ? statsData.execTime + ' ms' : '—'"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3 pt-2.5 border-t border-pink-100">
+                            <div class="text-[10px] font-bold uppercase text-pink-600 mb-1.5 flex items-center gap-1">
+                                <span>🛤️</span> Lộ trình
+                            </div>
+                            <div class="space-y-1 text-[11px] font-mono">
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Tổng chi phí</span>
+                                    <span class="font-bold text-pink-800" x-text="fmtMoney(statsData.totalPrice)"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Tổng giờ bay</span>
+                                    <span class="font-bold text-pink-800" x-text="fmtHours(statsData.totalDuration)"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Số chặng</span>
+                                    <span class="font-bold text-pink-800" x-text="statsData.pathLen"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2.5 border-t border-pink-100">
+                            <div class="text-[10px] font-bold uppercase text-pink-600 mb-1.5 flex items-center gap-1">
+                                <span>🕸️</span> Đồ thị
+                            </div>
+                            <div class="space-y-1 text-[11px] font-mono">
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">|V| · |E|</span>
+                                    <span class="font-bold text-pink-800" x-text="`${statsData.vertexCount} · ${statsData.edgeCount}`"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Mật độ D</span>
+                                    <span class="font-bold text-pink-800" x-text="statsData.density"></span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span class="text-pink-500">Hub lớn nhất</span>
+                                    <span class="text-[10px] text-pink-700 text-right truncate max-w-[80px]" x-text="statsData.biggestHub"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- ═══════ BOTTOM NAV MOBILE ═══════ -->
+    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-[900] bg-white border-t border-pink-200 shadow-lg grid grid-cols-4 text-[10px] font-bold">
+        <button @click="mobileTab = 'map'" :class="mobileTab === 'map' ? 'text-pink-600 bg-pink-50 border-t-2 border-pink-600' : 'text-pink-400'" class="py-2.5 flex flex-col items-center gap-0.5">
+            <span>🗺️</span><span>Bản đồ</span>
         </button>
-        <button @click="mobileTab = 'trace'"
-                :class="mobileTab === 'trace' ? 'text-teal-600 bg-teal-50/60 border-t-2 border-teal-600' : 'text-slate-500'"
-                class="py-2.5 flex flex-col items-center gap-0.5">
-            <span>📊</span>
-            <span>Bảng Trace</span>
+        <button @click="mobileTab = 'trace'" :class="mobileTab === 'trace' ? 'text-pink-600 bg-pink-50 border-t-2 border-pink-600' : 'text-pink-400'" class="py-2.5 flex flex-col items-center gap-0.5">
+            <span>📊</span><span>Kết quả</span>
         </button>
-        <button @click="mobileTab = 'result'"
-                :class="mobileTab === 'result' ? 'text-teal-600 bg-teal-50/60 border-t-2 border-teal-600' : 'text-slate-500'"
-                class="py-2.5 flex flex-col items-center gap-0.5">
-            <span>🛤️</span>
-            <span>Kết quả P*</span>
+        <button @click="mobileTab = 'result'" :class="mobileTab === 'result' ? 'text-pink-600 bg-pink-50 border-t-2 border-pink-600' : 'text-pink-400'" class="py-2.5 flex flex-col items-center gap-0.5">
+            <span>🛤️</span><span>Lộ trình</span>
+        </button>
+        <button @click="mobileTab = 'stats'" :class="mobileTab === 'stats' ? 'text-pink-600 bg-pink-50 border-t-2 border-pink-600' : 'text-pink-400'" class="py-2.5 flex flex-col items-center gap-0.5">
+            <span>📈</span><span>Thống kê</span>
         </button>
     </nav>
 
-    <!-- ================= CÁC MODAL CHỨC NĂNG ================= -->
-    <!-- Modal Lý thuyết Đồ thị -->
-    <div x-show="activeModal === 'theory'" x-cloak class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" @keydown.escape.window="activeModal = null">
+    <!-- ═══════ MODALS ═══════ -->
+    <!-- Lý thuyết -->
+    <div x-show="activeModal === 'theory'" x-cloak class="fixed inset-0 z-[2000] bg-pink-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" @keydown.escape.window="activeModal = null">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden" @click.outside="activeModal = null">
-            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+            <div class="px-5 py-3.5 bg-pink-950 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm sm:text-base">📘 Cơ sở Lý thuyết Đồ thị & Phân tích Thuật toán</h3>
-                <button @click="activeModal = null" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+                <button @click="activeModal = null" class="text-pink-400 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 overflow-y-auto custom-scroll space-y-4 text-xs sm:text-sm leading-relaxed">
-                <div class="bg-slate-50 border rounded-xl p-4 space-y-2">
-                    <h4 class="font-bold text-slate-900">1. Mô hình hóa bài toán</h4>
-                    <p>Mạng đường bay được mô hình hóa thành <b>Đồ thị có hướng có trọng số</b> <code class="bg-slate-200 px-1.5 py-0.5 rounded">G = (V, E, w)</code>:</p>
-                    <ul class="list-disc pl-5 space-y-1 text-slate-700">
+                <div class="bg-pink-50 border border-pink-200 rounded-xl p-4 space-y-2">
+                    <h4 class="font-bold text-pink-900">1. Mô hình hóa bài toán</h4>
+                    <p>Mạng đường bay được mô hình hóa thành <b>Đồ thị có hướng có trọng số</b> <code class="bg-pink-200 px-1.5 py-0.5 rounded">G = (V, E, w)</code>:</p>
+                    <ul class="list-disc pl-5 space-y-1 text-pink-800">
                         <li><b>Tập đỉnh V:</b> Các sân bay quốc tế (mã IATA 3 ký tự).</li>
                         <li><b>Tập cung E:</b> Mỗi chuyến bay thẳng một chiều từ u đến v là một cung có hướng (u, v).</li>
                         <li><b>Trọng số w(u, v):</b> Chi phí vé ($) hoặc thời gian bay (giờ).</li>
                     </ul>
                 </div>
-                <div class="bg-slate-50 border rounded-xl p-4 space-y-2">
-                    <h4 class="font-bold text-slate-900">2. Thuật toán áp dụng</h4>
+                <div class="bg-pink-50 border border-pink-200 rounded-xl p-4 space-y-2">
+                    <h4 class="font-bold text-pink-900">2. Thuật toán áp dụng</h4>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs border-collapse bg-white rounded-lg overflow-hidden">
                             <thead>
-                                <tr class="bg-slate-200/70 text-left">
-                                    <th class="border p-2.5">Thuật toán</th>
-                                    <th class="border p-2.5">Độ phức tạp</th>
-                                    <th class="border p-2.5">Điều kiện & Ứng dụng</th>
+                                <tr class="bg-pink-200/70 text-left">
+                                    <th class="border border-pink-200 p-2.5">Thuật toán</th>
+                                    <th class="border border-pink-200 p-2.5">Độ phức tạp</th>
+                                    <th class="border border-pink-200 p-2.5">Điều kiện & Ứng dụng</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <tr>
-                                    <td class="border p-2.5 font-bold text-teal-700">Dijkstra</td>
-                                    <td class="border p-2.5 font-mono">O(|V|² + |E|)</td>
-                                    <td class="border p-2.5">Áp dụng khi w(u, v) ≥ 0. Dùng chiến lược tham lam cố định dần nhãn nhỏ nhất.</td>
+                                    <td class="border border-pink-200 p-2.5 font-bold text-pink-700">Dijkstra</td>
+                                    <td class="border border-pink-200 p-2.5 font-mono">O(|V|² + |E|)</td>
+                                    <td class="border border-pink-200 p-2.5">Áp dụng khi w(u, v) ≥ 0. Chiến lược tham lam cố định dần nhãn nhỏ nhất.</td>
                                 </tr>
                                 <tr>
-                                    <td class="border p-2.5 font-bold text-amber-700">Bellman-Ford</td>
-                                    <td class="border p-2.5 font-mono">O(|V| · |E|)</td>
-                                    <td class="border p-2.5">Hỗ trợ cung trọng số âm và phát hiện chu trình âm sau |V| - 1 vòng lặp.</td>
+                                    <td class="border border-pink-200 p-2.5 font-bold text-fuchsia-700">Bellman-Ford</td>
+                                    <td class="border border-pink-200 p-2.5 font-mono">O(|V| · |E|)</td>
+                                    <td class="border border-pink-200 p-2.5">Hỗ trợ cung trọng số âm và phát hiện chu trình âm.</td>
                                 </tr>
                                 <tr>
-                                    <td class="border p-2.5 font-bold text-indigo-700">BFS</td>
-                                    <td class="border p-2.5 font-mono">O(|V| + |E|)</td>
-                                    <td class="border p-2.5">Kiểm tra tính liên thông đạt được từ s đến t và số chặng ít nhất.</td>
+                                    <td class="border border-pink-200 p-2.5 font-bold text-purple-700">BFS</td>
+                                    <td class="border border-pink-200 p-2.5 font-mono">O(|V| + |E|)</td>
+                                    <td class="border border-pink-200 p-2.5">Kiểm tra tính liên thông và số chặng ít nhất.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -558,36 +641,36 @@
         </div>
     </div>
 
-    <!-- Modal Ma trận trọng số & Bậc đỉnh -->
-    <div x-show="activeModal === 'matrix'" x-cloak class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" @keydown.escape.window="activeModal = null">
+    <!-- Ma trận -->
+    <div x-show="activeModal === 'matrix'" x-cloak class="fixed inset-0 z-[2000] bg-pink-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" @keydown.escape.window="activeModal = null">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden" @click.outside="activeModal = null">
-            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+            <div class="px-5 py-3.5 bg-pink-950 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm sm:text-base">🔢 Ma trận Trọng số A[u][v] & Phân tích Bậc</h3>
                 <div class="flex items-center gap-3">
-                    <select x-model="matrixCriteria" class="bg-slate-800 text-white border border-slate-600 rounded-lg px-2 py-1 text-xs">
+                    <select x-model="matrixCriteria" class="bg-pink-900 text-white border border-pink-700 rounded-lg px-2 py-1 text-xs">
                         <option value="weight">Giá ($)</option>
                         <option value="duration">Giờ bay (h)</option>
                     </select>
-                    <button @click="activeModal = null" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+                    <button @click="activeModal = null" class="text-pink-400 hover:text-white text-2xl leading-none">&times;</button>
                 </div>
             </div>
             <div class="p-4 sm:p-5 overflow-auto custom-scroll space-y-5">
-                <div class="overflow-x-auto border rounded-xl">
+                <div class="overflow-x-auto border border-pink-200 rounded-xl">
                     <table class="text-[11px] font-mono border-collapse w-full">
                         <thead>
                             <tr>
-                                <th class="border bg-slate-100 px-2 py-1.5">u \ v</th>
+                                <th class="border border-pink-200 bg-pink-100 px-2 py-1.5 text-pink-900">u \ v</th>
                                 <template x-for="c in matrixCodes" :key="'mh' + c">
-                                    <th class="border bg-slate-100 px-2 py-1.5" x-text="c"></th>
+                                    <th class="border border-pink-200 bg-pink-100 px-2 py-1.5 text-pink-900" x-text="c"></th>
                                 </template>
                             </tr>
                         </thead>
                         <tbody>
                             <template x-for="u in matrixCodes" :key="'mr' + u">
                                 <tr>
-                                    <th class="border bg-slate-100 px-2 py-1.5" x-text="u"></th>
+                                    <th class="border border-pink-200 bg-pink-100 px-2 py-1.5 text-pink-900" x-text="u"></th>
                                     <template x-for="v in matrixCodes" :key="u + v">
-                                        <td class="border px-2 py-1.5 text-center" :class="matrixCellClass(u, v)" x-text="matrixCell(u, v)"></td>
+                                        <td class="border border-pink-200 px-2 py-1.5 text-center" :class="matrixCellClass(u, v)" x-text="matrixCell(u, v)"></td>
                                     </template>
                                 </tr>
                             </template>
@@ -597,33 +680,33 @@
 
                 <template x-if="analysis && analysis.vertex_count !== undefined">
                     <div>
-                        <h4 class="font-bold text-xs uppercase text-slate-500 mb-2">Đặc trưng Đồ thị & Bậc của từng đỉnh</h4>
+                        <h4 class="font-bold text-xs uppercase text-pink-600 mb-2">Đặc trưng Đồ thị & Bậc của từng đỉnh</h4>
                         <div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 text-xs mb-3">
-                            <div class="bg-slate-50 border rounded-xl p-2.5">Số đỉnh |V|: <b x-text="analysis.vertex_count"></b></div>
-                            <div class="bg-slate-50 border rounded-xl p-2.5">Số cung |E|: <b x-text="analysis.edge_count"></b></div>
-                            <div class="bg-slate-50 border rounded-xl p-2.5">Mật độ D: <b x-text="analysis.density"></b></div>
-                            <div class="bg-slate-50 border rounded-xl p-2.5">Cung âm: <b :class="analysis.has_negative_weight ? 'text-rose-600' : 'text-emerald-700'" x-text="analysis.has_negative_weight ? 'Có' : 'Không'"></b></div>
-                            <div class="bg-slate-50 border rounded-xl p-2.5">Đỉnh cô lập: <b x-text="(analysis.isolated_vertices || []).length ? analysis.isolated_vertices.join(', ') : 'Không'"></b></div>
-                            <div class="bg-slate-50 border rounded-xl p-2.5">Hub lớn nhất: <b x-text="analysis.biggest_hub || '–'"></b></div>
+                            <div class="bg-pink-50 border border-pink-200 rounded-xl p-2.5">Số đỉnh |V|: <b x-text="analysis.vertex_count"></b></div>
+                            <div class="bg-pink-50 border border-pink-200 rounded-xl p-2.5">Số cung |E|: <b x-text="analysis.edge_count"></b></div>
+                            <div class="bg-pink-50 border border-pink-200 rounded-xl p-2.5">Mật độ D: <b x-text="analysis.density"></b></div>
+                            <div class="bg-pink-50 border border-pink-200 rounded-xl p-2.5">Cung âm: <b :class="analysis.has_negative_weight ? 'text-rose-600' : 'text-emerald-700'" x-text="analysis.has_negative_weight ? 'Có' : 'Không'"></b></div>
+                            <div class="bg-pink-50 border border-pink-200 rounded-xl p-2.5">Đỉnh cô lập: <b x-text="(analysis.isolated_vertices || []).length ? analysis.isolated_vertices.join(', ') : 'Không'"></b></div>
+                            <div class="bg-pink-50 border border-pink-200 rounded-xl p-2.5">Hub lớn nhất: <b x-text="analysis.biggest_hub || '–'"></b></div>
                         </div>
 
-                        <div class="border rounded-xl overflow-hidden" x-show="analysis.degrees">
+                        <div class="border border-pink-200 rounded-xl overflow-hidden" x-show="analysis.degrees">
                             <table class="w-full text-[11px] font-mono">
-                                <thead class="bg-slate-100 text-slate-600">
+                                <thead class="bg-pink-100 text-pink-700">
                                     <tr>
                                         <th class="px-3 py-2 text-left">Đỉnh v</th>
-                                        <th class="px-3 py-2">Bậc vào deg⁻(v)</th>
-                                        <th class="px-3 py-2">Bậc ra deg⁺(v)</th>
-                                        <th class="px-3 py-2">Tổng bậc deg(v)</th>
+                                        <th class="px-3 py-2">deg⁻(v)</th>
+                                        <th class="px-3 py-2">deg⁺(v)</th>
+                                        <th class="px-3 py-2">deg(v)</th>
                                     </tr>
                                 </thead>
                                 <tbody>
                                     <template x-for="(d, code) in (analysis.degrees || {})" :key="code">
-                                        <tr class="border-t text-center hover:bg-slate-50">
-                                            <td class="px-3 py-1.5 text-left font-bold" x-text="code"></td>
+                                        <tr class="border-t border-pink-100 text-center hover:bg-pink-50">
+                                            <td class="px-3 py-1.5 text-left font-bold text-pink-800" x-text="code"></td>
                                             <td x-text="d.in"></td>
                                             <td x-text="d.out"></td>
-                                            <td class="font-bold text-teal-700" x-text="d.total"></td>
+                                            <td class="font-bold text-pink-700" x-text="d.total"></td>
                                         </tr>
                                     </template>
                                 </tbody>
@@ -635,103 +718,99 @@
         </div>
     </div>
 
-    <!-- Modal Quản lý Đồ thị (Thêm/Xóa Đỉnh & Cung) -->
-    <div x-show="activeModal === 'flight_manager'" x-cloak class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" @keydown.escape.window="activeModal = null">
+    <!-- Quản lý Đồ thị -->
+    <div x-show="activeModal === 'flight_manager'" x-cloak class="fixed inset-0 z-[2000] bg-pink-950/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4" @keydown.escape.window="activeModal = null">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden" @click.outside="activeModal = null">
-            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+            <div class="px-5 py-3.5 bg-pink-950 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm sm:text-base">⚙️ Quản lý Tập Đỉnh V & Tập Cung E</h3>
-                <button @click="activeModal = null" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+                <button @click="activeModal = null" class="text-pink-400 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-4 sm:p-5 overflow-y-auto custom-scroll space-y-4">
                 <div>
-                    <div class="text-xs font-bold text-slate-600 mb-1.5">Thêm cung có hướng (u ➔ v)</div>
-                    <div class="grid grid-cols-2 md:grid-cols-7 gap-2 items-end bg-slate-50 border rounded-xl p-3">
+                    <div class="text-xs font-bold text-pink-700 mb-1.5">Thêm cung có hướng (u ➔ v)</div>
+                    <div class="grid grid-cols-2 md:grid-cols-7 gap-2 items-end bg-pink-50 border border-pink-200 rounded-xl p-3">
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Số hiệu</label>
-                            <input type="text" x-model.trim="flightForm.flight_no" class="w-full border rounded-lg p-1.5 text-xs uppercase" placeholder="VN-210">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Số hiệu</label>
+                            <input type="text" x-model.trim="flightForm.flight_no" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs uppercase" placeholder="VN-210">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Đỉnh u</label>
-                            <select x-model="flightForm.source" class="w-full border rounded-lg p-1.5 text-xs">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Đỉnh u</label>
+                            <select x-model="flightForm.source" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs">
                                 <template x-for="v in activeVertices" :key="'fs' + v.code">
                                     <option :value="v.code" x-text="v.code"></option>
                                 </template>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Đỉnh v</label>
-                            <select x-model="flightForm.target" class="w-full border rounded-lg p-1.5 text-xs">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Đỉnh v</label>
+                            <select x-model="flightForm.target" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs">
                                 <template x-for="v in activeVertices" :key="'ft' + v.code">
                                     <option :value="v.code" x-text="v.code"></option>
                                 </template>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Giá ($)</label>
-                            <input type="number" step="1" x-model.number="flightForm.weight" class="w-full border rounded-lg p-1.5 text-xs">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Giá ($)</label>
+                            <input type="number" step="1" x-model.number="flightForm.weight" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Giờ (h)</label>
-                            <input type="number" min="1" step="1" x-model.number="flightForm.duration" class="w-full border rounded-lg p-1.5 text-xs">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Giờ</label>
+                            <input type="number" min="1" step="1" x-model.number="flightForm.duration" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Hãng</label>
-                            <input type="text" x-model.trim="flightForm.airline" class="w-full border rounded-lg p-1.5 text-xs" placeholder="Vietnam Airlines">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Hãng</label>
+                            <input type="text" x-model.trim="flightForm.airline" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs" placeholder="Vietnam Airlines">
                         </div>
-                        <button @click="saveFlight()" class="col-span-2 md:col-span-1 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2 rounded-lg">
-                            + Thêm Cung
-                        </button>
+                        <button @click="saveFlight()" class="col-span-2 md:col-span-1 bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold py-2 rounded-lg">+ Thêm</button>
                     </div>
                 </div>
 
                 <div>
-                    <div class="text-xs font-bold text-slate-600 mb-1.5">Thêm đỉnh mới vào tập V</div>
-                    <div class="grid grid-cols-2 md:grid-cols-7 gap-2 items-end bg-slate-50 border rounded-xl p-3">
+                    <div class="text-xs font-bold text-pink-700 mb-1.5">Thêm đỉnh mới</div>
+                    <div class="grid grid-cols-2 md:grid-cols-7 gap-2 items-end bg-pink-50 border border-pink-200 rounded-xl p-3">
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Mã IATA</label>
-                            <input type="text" maxlength="3" x-model.trim="vertexForm.code" class="w-full border rounded-lg p-1.5 text-xs uppercase" placeholder="DAD">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Mã IATA</label>
+                            <input type="text" maxlength="3" x-model.trim="vertexForm.code" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs uppercase" placeholder="DAD">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Tên sân bay</label>
-                            <input type="text" x-model.trim="vertexForm.name" class="w-full border rounded-lg p-1.5 text-xs" placeholder="Đà Nẵng">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Tên</label>
+                            <input type="text" x-model.trim="vertexForm.name" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs" placeholder="Đà Nẵng">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Thành phố</label>
-                            <input type="text" x-model.trim="vertexForm.city" class="w-full border rounded-lg p-1.5 text-xs" placeholder="Đà Nẵng">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">TP</label>
+                            <input type="text" x-model.trim="vertexForm.city" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs" placeholder="Đà Nẵng">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Quốc gia</label>
-                            <input type="text" x-model.trim="vertexForm.country" class="w-full border rounded-lg p-1.5 text-xs" placeholder="Vietnam">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Quốc gia</label>
+                            <input type="text" x-model.trim="vertexForm.country" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs" placeholder="Vietnam">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Lat</label>
-                            <input type="number" step="any" x-model.number="vertexForm.lat" class="w-full border rounded-lg p-1.5 text-xs" placeholder="16.0439">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Lat</label>
+                            <input type="number" step="any" x-model.number="vertexForm.lat" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs" placeholder="16.0439">
                         </div>
                         <div>
-                            <label class="block text-[11px] font-bold mb-1">Lng</label>
-                            <input type="number" step="any" x-model.number="vertexForm.lng" class="w-full border rounded-lg p-1.5 text-xs" placeholder="108.199">
+                            <label class="block text-[11px] font-bold mb-1 text-pink-800">Lng</label>
+                            <input type="number" step="any" x-model.number="vertexForm.lng" class="w-full border border-pink-200 rounded-lg p-1.5 text-xs" placeholder="108.199">
                         </div>
-                        <button @click="saveVertex()" class="col-span-2 md:col-span-1 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2 rounded-lg">
-                            + Thêm Đỉnh
-                        </button>
+                        <button @click="saveVertex()" class="col-span-2 md:col-span-1 bg-pink-600 hover:bg-pink-700 text-white text-xs font-bold py-2 rounded-lg">+ Thêm</button>
                     </div>
                 </div>
 
-                <div class="border rounded-xl overflow-x-auto">
+                <div class="border border-pink-200 rounded-xl overflow-x-auto">
                     <table class="w-full text-xs">
-                        <thead class="bg-slate-100 text-slate-600">
+                        <thead class="bg-pink-100 text-pink-700">
                             <tr>
                                 <th class="px-3 py-2 text-left">Số hiệu</th>
-                                <th class="px-3 py-2 text-left">Cung (u ➔ v)</th>
+                                <th class="px-3 py-2 text-left">Cung</th>
                                 <th class="px-3 py-2 text-left">Hãng</th>
-                                <th class="px-3 py-2 text-right">Giá ($)</th>
-                                <th class="px-3 py-2 text-right">Giờ bay</th>
+                                <th class="px-3 py-2 text-right">Giá</th>
+                                <th class="px-3 py-2 text-right">Giờ</th>
                                 <th class="px-3 py-2 text-center">Xóa</th>
                             </tr>
                         </thead>
                         <tbody>
                             <template x-for="e in edges" :key="e.id">
-                                <tr class="border-t hover:bg-slate-50">
+                                <tr class="border-t border-pink-100 hover:bg-pink-50">
                                     <td class="px-3 py-2 font-mono" x-text="e.flight_no"></td>
                                     <td class="px-3 py-2 font-mono font-bold" x-text="`${e.source} ➔ ${e.target}`"></td>
                                     <td class="px-3 py-2" x-text="e.airline"></td>
@@ -755,80 +834,78 @@
         </div>
     </div>
 
-    <!-- Modal Checkout -->
-    <div x-show="activeModal === 'checkout'" x-cloak class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" @keydown.escape.window="activeModal = null">
+    <!-- Checkout -->
+    <div x-show="activeModal === 'checkout'" x-cloak class="fixed inset-0 z-[2000] bg-pink-950/60 backdrop-blur-xs flex items-center justify-center p-4" @keydown.escape.window="activeModal = null">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden" @click.outside="activeModal = null">
-            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
-                <h3 class="font-bold text-sm">🎫 Xác nhận Xuất vé Hành trình</h3>
-                <button @click="activeModal = null" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+            <div class="px-5 py-3.5 bg-pink-950 text-white flex items-center justify-between">
+                <h3 class="font-bold text-sm">🎫 Xác nhận Xuất vé</h3>
+                <button @click="activeModal = null" class="text-pink-400 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 space-y-3 text-sm">
-                <div class="bg-teal-50 border border-teal-200 rounded-xl p-3 text-xs">
-                    <div class="font-mono font-bold text-teal-800" x-text="pathCodes.join(' ➔ ')"></div>
-                    <div class="mt-1 text-slate-600" x-text="`${legs.length} chặng • ${fmtHours(totals.duration)}`"></div>
+                <div class="bg-pink-50 border border-pink-200 rounded-xl p-3 text-xs">
+                    <div class="font-mono font-bold text-pink-800" x-text="pathCodes.join(' ➔ ')"></div>
+                    <div class="mt-1 text-pink-600" x-text="`${legs.length} chặng • ${fmtHours(totals.duration)}`"></div>
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Họ và tên hành khách *</label>
-                    <input type="text" x-model.trim="checkout.name" class="w-full border rounded-xl p-2 text-sm" placeholder="BUI VAN THIEN">
+                    <label class="block text-xs font-bold mb-1 text-pink-800">Họ và tên *</label>
+                    <input type="text" x-model.trim="checkout.name" class="w-full border border-pink-200 rounded-xl p-2 text-sm focus:ring-2 focus:ring-pink-400 outline-none" placeholder="BUI VAN THIEN">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold mb-1">Email *</label>
-                    <input type="email" x-model.trim="checkout.email" class="w-full border rounded-xl p-2 text-sm" placeholder="email@example.com">
+                    <label class="block text-xs font-bold mb-1 text-pink-800">Email *</label>
+                    <input type="email" x-model.trim="checkout.email" class="w-full border border-pink-200 rounded-xl p-2 text-sm focus:ring-2 focus:ring-pink-400 outline-none" placeholder="email@example.com">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-bold mb-1">Hạng ghế</label>
-                        <select x-model="checkout.seat_class" class="w-full border rounded-xl p-2 text-sm">
+                        <label class="block text-xs font-bold mb-1 text-pink-800">Hạng ghế</label>
+                        <select x-model="checkout.seat_class" class="w-full border border-pink-200 rounded-xl p-2 text-sm">
                             <template x-for="s in SEAT_CLASSES" :key="s.value">
                                 <option :value="s.value" x-text="`${s.label} (x${s.mult})`"></option>
                             </template>
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold mb-1">Số hành khách</label>
-                        <input type="number" min="1" max="9" x-model.number="checkout.passengers_count" class="w-full border rounded-xl p-2 text-sm">
+                        <label class="block text-xs font-bold mb-1 text-pink-800">Số khách</label>
+                        <input type="number" min="1" max="9" x-model.number="checkout.passengers_count" class="w-full border border-pink-200 rounded-xl p-2 text-sm">
                     </div>
                 </div>
-                <div class="flex justify-between items-center border-t pt-3">
-                    <span class="text-xs text-slate-500">Tổng thanh toán</span>
-                    <span class="text-xl font-black text-emerald-700 font-mono" x-text="fmtMoney(bookingTotal)"></span>
+                <div class="flex justify-between items-center border-t border-pink-100 pt-3">
+                    <span class="text-xs text-pink-500">Tổng thanh toán</span>
+                    <span class="text-xl font-black text-pink-700 font-mono" x-text="fmtMoney(bookingTotal)"></span>
                 </div>
                 <div class="flex gap-2 pt-1">
-                    <button @click="activeModal = null" class="flex-1 border rounded-xl py-2 font-semibold">Hủy</button>
-                    <button @click="confirmBooking()" :disabled="isBooking"
-                            class="flex-1 bg-amber-500 hover:bg-amber-600 disabled:opacity-60 text-white font-bold rounded-xl py-2"
-                            x-text="isBooking ? 'Đang xử lý...' : 'Xuất vé ngay'"></button>
+                    <button @click="activeModal = null" class="flex-1 border border-pink-200 text-pink-700 rounded-xl py-2 font-semibold hover:bg-pink-50">Hủy</button>
+                    <button @click="confirmBooking()" :disabled="isBooking" class="flex-1 bg-pink-600 hover:bg-pink-700 disabled:opacity-60 text-white font-bold rounded-xl py-2 shadow-md shadow-pink-500/30" x-text="isBooking ? 'Đang xử lý...' : 'Xuất vé ngay'"></button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal Vé đã đặt -->
-    <div x-show="activeModal === 'bookings_list'" x-cloak class="fixed inset-0 z-[2000] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4" @keydown.escape.window="activeModal = null">
+    <!-- Danh sách Vé -->
+    <div x-show="activeModal === 'bookings_list'" x-cloak class="fixed inset-0 z-[2000] bg-pink-950/60 backdrop-blur-xs flex items-center justify-center p-4" @keydown.escape.window="activeModal = null">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden" @click.outside="activeModal = null">
-            <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+            <div class="px-5 py-3.5 bg-pink-950 text-white flex items-center justify-between">
                 <h3 class="font-bold text-sm">Danh sách Vé đã Xuất</h3>
-                <button @click="activeModal = null" class="text-slate-400 hover:text-white text-2xl leading-none">&times;</button>
+                <button @click="activeModal = null" class="text-pink-400 hover:text-white text-2xl leading-none">&times;</button>
             </div>
             <div class="p-5 overflow-y-auto custom-scroll space-y-3">
                 <template x-for="b in bookings" :key="b.id">
-                    <div class="border rounded-xl p-3 text-xs flex items-center justify-between gap-3 hover:bg-slate-50">
+                    <div class="border border-pink-200 rounded-xl p-3 text-xs flex items-center justify-between gap-3 hover:bg-pink-50/60">
                         <div class="min-w-0">
                             <div class="flex items-center gap-2">
-                                <span class="font-mono font-black text-sm text-teal-700" x-text="b.pnr_code"></span>
-                                <span class="px-2 py-0.5 rounded bg-slate-100 text-[10px] font-semibold" x-text="b.seat_class"></span>
+                                <span class="font-mono font-black text-sm text-pink-700" x-text="b.pnr_code"></span>
+                                <span class="px-2 py-0.5 rounded bg-pink-100 text-[10px] font-semibold text-pink-700" x-text="b.seat_class"></span>
                             </div>
-                            <div class="font-semibold mt-0.5" x-text="`${b.passenger_name} • ${b.passengers_count} khách`"></div>
-                            <div class="font-mono text-slate-600 truncate" x-text="b.route_path"></div>
-                            <div class="text-slate-400" x-text="`${b.passenger_email} • ${b.booked_at}`"></div>
+                            <div class="font-semibold mt-0.5 text-pink-900" x-text="`${b.passenger_name} • ${b.passengers_count} khách`"></div>
+                            <div class="font-mono text-pink-600 truncate" x-text="b.route_path"></div>
+                            <div class="text-pink-400" x-text="`${b.passenger_email} • ${b.booked_at}`"></div>
                         </div>
                         <div class="text-right font-mono shrink-0">
-                            <div class="font-bold text-emerald-700" x-text="fmtMoney(b.total_price)"></div>
-                            <div class="text-slate-500" x-text="fmtHours(b.total_duration)"></div>
+                            <div class="font-bold text-pink-700" x-text="fmtMoney(b.total_price)"></div>
+                            <div class="text-pink-500" x-text="fmtHours(b.total_duration)"></div>
                         </div>
                     </div>
                 </template>
-                <div x-show="bookings.length === 0" class="text-center text-slate-400 text-sm py-8">Chưa có vé nào được đặt.</div>
+                <div x-show="bookings.length === 0" class="text-center text-pink-400 text-sm py-8">Chưa có vé nào được đặt.</div>
             </div>
         </div>
     </div>
@@ -861,6 +938,7 @@
                 mobileTab: 'map',
                 rightTab: 'trace',
                 isDesktop: window.innerWidth >= 1024,
+                isSidebarOpen: true,
 
                 SEAT_CLASSES,
                 isSearching: false,
@@ -905,6 +983,38 @@
                     return Math.round(this.totals.price * this.seatMult * pax * 100) / 100;
                 },
 
+                get statsData() {
+                    const s = this.simResult;
+                    const p = this.pathCodes;
+                    const e = this.legs;
+                    const isPath = this.hasPath;
+                    
+                    const totalRelaxed = this.steps.reduce((acc, st) => acc + (st.relaxed_edges?.length || 0), 0);
+                    const totalUpdated = this.steps.reduce((acc, st) => acc + (st.relaxed_edges?.filter(r => r.status === 'updated').length || 0), 0);
+                    const totalIgnored = totalRelaxed - totalUpdated;
+                    
+                    return {
+                        algorithm: s?.algorithm || 'Chưa chạy',
+                        status: s ? (isPath ? 'Thành công' : 'Thất bại') : 'Chờ',
+                        start: s?.start || this.form.source,
+                        target: s?.target || this.form.target,
+                        steps: this.steps.length,
+                        visited: this.steps.length > 0 ? (this.steps[this.steps.length-1].visited_set || []).length : 0,
+                        totalRelaxed,
+                        totalUpdated,
+                        totalIgnored,
+                        execTime: s?.exec_time_ms ?? null,
+                        totalPrice: isPath ? this.totals.price : 0,
+                        totalDuration: isPath ? this.totals.duration : 0,
+                        pathLen: p.length > 0 ? p.length - 1 : 0,
+                        vertexCount: this.analysis.vertex_count ?? 0,
+                        edgeCount: this.analysis.edge_count ?? 0,
+                        density: this.analysis.density ?? 0,
+                        biggestHub: this.analysis.biggest_hub || '–',
+                        isolated: (this.analysis.isolated_vertices || []).length ? this.analysis.isolated_vertices.join(', ') : 'Không'
+                    };
+                },
+
                 async initApp() {
                     window.addEventListener('resize', () => {
                         this.isDesktop = window.innerWidth >= 1024;
@@ -915,6 +1025,10 @@
                         if (val === 'map' && GraphMapVisualizer.map) {
                             setTimeout(() => GraphMapVisualizer.map.invalidateSize(), 100);
                         }
+                    });
+
+                    this.$watch('isSidebarOpen', () => {
+                        setTimeout(() => { if (GraphMapVisualizer.map) GraphMapVisualizer.map.invalidateSize(); }, 350);
                     });
 
                     this.$nextTick(() => {
@@ -983,15 +1097,10 @@
 
                         if (this.steps.length > 0) {
                             this.goToStep(0);
-                            this.rightTab = 'trace';
                         } else if (this.hasPath) {
                             GraphMapVisualizer.renderDirectPath(this.simResult.path);
-                            this.rightTab = 'result';
-                            if (!this.isDesktop) this.mobileTab = 'result';
                         } else {
                             GraphMapVisualizer.renderBaseGraph(this.vertices, this.edges, this.form.criteria);
-                            this.rightTab = 'result';
-                            if (!this.isDesktop) this.mobileTab = 'result';
                         }
                     } catch (err) {
                         Swal.fire('Lỗi', 'Không chạy được thuật toán: ' + err.message, 'error');
@@ -1005,9 +1114,6 @@
                     this.currentStepIndex = idx;
                     const isFinal = idx === this.steps.length - 1;
                     GraphMapVisualizer.renderStep(this.steps[idx], this.simResult?.path || [], isFinal);
-                    if (isFinal && this.hasPath && this.isDesktop) {
-                        this.rightTab = 'result';
-                    }
                 },
                 nextStep() { this.goToStep(this.currentStepIndex + 1); },
                 prevStep() { this.goToStep(this.currentStepIndex - 1); },
@@ -1069,8 +1175,8 @@
                     const l = this.label(st, code);
                     if (!l) return '';
                     if (l.is_u) return 'bg-amber-200 text-amber-950 font-bold';
-                    if (l.closed) return 'bg-emerald-50 text-emerald-700 font-semibold';
-                    if (this.isInf(l.dist)) return 'text-slate-300';
+                    if (l.closed) return 'bg-purple-50 text-purple-700 font-semibold';
+                    if (this.isInf(l.dist)) return 'text-pink-300';
                     return '';
                 },
 
@@ -1204,12 +1310,12 @@
                 },
                 matrixCell(u, v) { return this.fmtNum(this.matrixValue(u, v)); },
                 matrixCellClass(u, v) {
-                    if (u === v) return 'bg-slate-100 text-slate-400';
+                    if (u === v) return 'bg-pink-50 text-pink-300';
                     const p = this.pathCodes;
                     for (let i = 0; i < p.length - 1; i++) {
-                        if (p[i] === u && p[i + 1] === v) return 'bg-teal-200 text-teal-900 font-bold';
+                        if (p[i] === u && p[i + 1] === v) return 'bg-pink-200 text-pink-900 font-bold';
                     }
-                    return this.isInf(this.matrixValue(u, v)) ? 'text-slate-300' : '';
+                    return this.isInf(this.matrixValue(u, v)) ? 'text-pink-300' : '';
                 }
             };
         }
