@@ -1,20 +1,42 @@
 /**
- * TRỰC QUAN HÓA BẢN ĐỒ LEAFLET & ANIMATION MÁY BAY
- * - Tốc độ máy bay ĐỀU: dùng cumulative haversine distance → progress theo km thực tế
- * - Loop vô hạn: bay → hold → fade → reset → bay lại
- * - Theme hồng (pink-600 là path & plane)
+ * TRỰC QUAN HÓA ĐỒ THỊ TRÊN BẢN ĐỒ LEAFLET & ANIMATION MÁY BAY
+ * File: assets/map-visualizer.js
+ *
+ * Chức năng chính:
+ *  1. Bản đồ chính (initMap): hiển thị Tập đỉnh V, Tập cung E (bật/tắt), từng bước thuật toán
+ *  2. Animation máy bay: bay theo cung cong Bezier với vận tốc đều theo khoảng cách Haversine (km)
+ *  3. Bản đồ chọn tọa độ (initPickerMap): click lên bản đồ để lấy (Lat, Lng) khi thêm sân bay mới
  */
 window.GraphMapVisualizer = {
+    // ── Bản đồ chính ───────────────────────────────────────────────
     map: null,
-    baseLayerGroup: null,
+    baseEdgeLayerGroup: null,
+    baseNodeLayerGroup: null,
     stepLayerGroup: null,
     verticesMap: {},
+    currentEdges: [],
+    currentCriteria: 'weight',
+    showBaseEdges: false,
+
+    // ── Animation máy bay ──────────────────────────────────────────
     planeMarker: null,
     planeTrail: null,
     planeTrailGlow: null,
     planeAnimFrame: null,
     resizeObserver: null,
 
+    // ── Bản đồ chọn tọa độ thêm sân bay ────────────────────────────
+    pickerMap: null,
+    pickerMarker: null,
+
+    // Tile OpenStreetMap miễn phí, không cần API key (đã tinh chỉnh màu dịu bằng CSS)
+    TILE_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    TILE_ATTR: '&copy; OpenStreetMap contributors',
+    hasFittedBounds: false,
+
+    // =========================================================================
+    // 1. KHỞI TẠO BẢN ĐỒ CHÍNH
+    // =========================================================================
     initMap(containerId) {
         const container = document.getElementById(containerId);
         if (!container) return;
@@ -25,20 +47,17 @@ window.GraphMapVisualizer = {
         }
 
         this.map = L.map(containerId, {
-            center: [22.0, 65.0],
+            center: [22.0, 42.0],
             zoom: 2,
-            minZoom: 2,
+            minZoom: 1,
             worldCopyJump: true
         });
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 18,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(this.map);
+        L.tileLayer(this.TILE_URL, { maxZoom: 18, attribution: this.TILE_ATTR }).addTo(this.map);
 
-        this.baseLayerGroup = L.layerGroup().addTo(this.map);
-        this.stepLayerGroup = L.layerGroup().addTo(this.map);
-        this.addLegend();
+        this.baseEdgeLayerGroup = L.layerGroup().addTo(this.map);
+        this.baseNodeLayerGroup = L.layerGroup().addTo(this.map);
+        this.stepLayerGroup     = L.layerGroup().addTo(this.map);
 
         if (typeof ResizeObserver !== 'undefined') {
             this.resizeObserver = new ResizeObserver(() => {
@@ -46,31 +65,12 @@ window.GraphMapVisualizer = {
             });
             this.resizeObserver.observe(container);
         }
-        setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 250);
+        setTimeout(() => { if (this.map) this.map.invalidateSize(); }, 200);
     },
 
-    addLegend() {
-        const legend = L.control({ position: 'bottomright' });
-        legend.onAdd = () => {
-            const div = L.DomUtil.create('div', 'map-legend');
-            div.innerHTML = `
-                <div class="font-bold text-pink-900 mb-1">Chú thích Đồ thị</div>
-                <div class="lg-row"><span class="lg-dot" style="background:#ffffff"></span> Đỉnh chưa xét</div>
-                <div class="lg-row"><span class="lg-dot" style="background:#fde047"></span> Hàng đợi ưu tiên Q</div>
-                <div class="lg-row"><span class="lg-dot" style="background:#f97316"></span> Đỉnh đang xét u</div>
-                <div class="lg-row"><span class="lg-dot" style="background:#a855f7"></span> Tập đã cố định S</div>
-                <div class="lg-row"><span class="lg-line" style="background:#f59e0b"></span> Cạnh đang cập nhật</div>
-                <div class="lg-row"><span class="lg-line" style="background:#ef4444"></span> Cạnh bị bỏ qua</div>
-                <div class="lg-row"><span class="lg-line" style="background:#db2777; height:4px;"></span> Đường đi tối ưu</div>
-                <div class="lg-row"><span class="lg-line" style="background:#f9a8d4; height:4px; box-shadow:0 0 6px #ec4899;"></span> Vệt sáng bay theo</div>
-                <div class="lg-row"><span style="display:inline-block;width:12px;text-align:center;color:#db2777;font-weight:900;font-size:13px">✈</span> Máy bay</div>
-            `;
-            return div;
-        };
-        legend.addTo(this.map);
-    },
-
-    /** Khoảng cách Haversine (km) giữa 2 tọa độ */
+    // =========================================================================
+    // 2. HÀM TOÁN HỌC HỖ TRỢ (HAVERSINE, ĐƯỜNG CONG BEZIER, GÓC BAY)
+    // =========================================================================
     haversine([lat1, lng1], [lat2, lng2]) {
         const R = 6371;
         const toRad = d => d * Math.PI / 180;
@@ -81,7 +81,8 @@ window.GraphMapVisualizer = {
         return 2 * R * Math.asin(Math.sqrt(a));
     },
 
-    getCurvedLatLngs(lat1, lng1, lat2, lng2, numPoints = 40) {
+    /** Tạo đường cong Bezier giữa 2 sân bay (u->v và v->u uốn về 2 phía đối xứng) */
+    getCurvedLatLngs(lat1, lng1, lat2, lng2, numPoints = 36) {
         const dLat = lat2 - lat1;
         const dLng = lng2 - lng1;
         const dist = Math.hypot(dLat, dLng);
@@ -89,7 +90,7 @@ window.GraphMapVisualizer = {
 
         const midLat = (lat1 + lat2) / 2;
         const midLng = (lng1 + lng2) / 2;
-        const offset = Math.min(12, dist * 0.14);
+        const offset = Math.min(11, dist * 0.13);
         const ctrlLat = midLat + (-dLng / dist) * offset;
         const ctrlLng = midLng + (dLat / dist) * offset;
 
@@ -115,29 +116,70 @@ window.GraphMapVisualizer = {
         return (toDeg(Math.atan2(y, x)) + 360) % 360;
     },
 
-    /**
-     * ⚠️ CHỈ vẽ các đỉnh — KHÔNG vẽ cung xám ở trạng thái nền.
-     */
+    // =========================================================================
+    // 3. VẼ ĐỒ THỊ NỀN (TẬP ĐỈNH V & TẬP CUNG E)
+    // =========================================================================
+    setShowBaseEdges(visible) {
+        this.showBaseEdges = !!visible;
+        this.redrawBaseEdges();
+    },
+
     renderBaseGraph(vertices, edges, criteria = 'weight') {
         if (!this.map) return;
         this.map.invalidateSize();
         this.stopPlaneAnimation();
-        this.baseLayerGroup.clearLayers();
+        this.baseEdgeLayerGroup.clearLayers();
+        this.baseNodeLayerGroup.clearLayers();
         this.stepLayerGroup.clearLayers();
-        this.verticesMap = {};
 
-        vertices.forEach(v => {
+        this.verticesMap = {};
+        this.currentEdges = edges || [];
+        this.currentCriteria = criteria;
+
+        (vertices || []).forEach(v => {
             if (Number(v.is_active ?? 1) === 1) {
-                this.verticesMap[v.code] = {
-                    ...v,
-                    lat: Number(v.lat),
-                    lng: Number(v.lng)
-                };
+                this.verticesMap[v.code] = { ...v, lat: Number(v.lat), lng: Number(v.lng) };
             }
         });
 
-        Object.values(this.verticesMap).forEach(v => {
-            this.drawVertexMarker(this.baseLayerGroup, v, '#ffffff', '#831843', 7);
+        this.redrawBaseEdges();
+
+        const allNodes = Object.values(this.verticesMap);
+        allNodes.forEach(v => {
+            this.drawVertexMarker(this.baseNodeLayerGroup, v, '#ffffff', '#831843', 7);
+        });
+
+        // Căn khung bản đồ lần đầu để hiển thị trọn vẹn toàn bộ các sân bay
+        if (!this.hasFittedBounds && allNodes.length > 1) {
+            const bounds = L.latLngBounds(allNodes.map(v => [v.lat, v.lng]));
+            this.map.fitBounds(bounds, { padding: [32, 32], maxZoom: 3 });
+            this.hasFittedBounds = true;
+        }
+    },
+
+    redrawBaseEdges() {
+        if (!this.baseEdgeLayerGroup) return;
+        this.baseEdgeLayerGroup.clearLayers();
+        if (!this.showBaseEdges) return;
+
+        this.currentEdges.forEach(e => {
+            if (Number(e.is_active ?? 1) !== 1) return;
+            const u = this.verticesMap[e.source];
+            const v = this.verticesMap[e.target];
+            if (!u || !v) return;
+
+            const isNeg = Number(e.weight) < 0;
+            const coords = this.getCurvedLatLngs(u.lat, u.lng, v.lat, v.lng, 22);
+            L.polyline(coords, {
+                color: isNeg ? '#e11d48' : '#db2777',
+                weight: isNeg ? 2 : 1.3,
+                opacity: isNeg ? 0.7 : 0.26,
+                dashArray: isNeg ? '4, 4' : null
+            }).addTo(this.baseEdgeLayerGroup).bindTooltip(
+                `<b>${e.flight_no}</b> (${e.source} → ${e.target})<br>` +
+                `${e.airline} • Giá: <b>$${e.weight}</b> • Bay: <b>${e.duration}h</b>`,
+                { sticky: true, className: 'graph-tooltip' }
+            );
         });
     },
 
@@ -153,28 +195,32 @@ window.GraphMapVisualizer = {
         marker.bindTooltip(`<b>${v.code}</b>`, {
             permanent: true,
             direction: 'top',
-            offset: [0, -6],
+            offset: [0, -7],
             className: 'iata-label'
         });
 
         marker.bindPopup(`
-            <div class="text-xs">
-                <div class="font-bold text-pink-700 text-sm">${v.code} - ${v.name}</div>
-                <div class="text-slate-600">${v.city}, ${v.country}</div>
-                <div class="font-mono text-[11px] text-slate-400 mt-1">Tọa độ: (${v.lat}, ${v.lng})</div>
-                ${extraInfo ? `<div class="mt-1.5 pt-1.5 border-t font-mono text-slate-800">${extraInfo}</div>` : ''}
+            <div style="font-size:12px; min-width:170px;">
+                <div style="font-weight:700; color:#0f172a; font-size:13px;">${v.code} — ${v.name}</div>
+                <div style="color:#64748b; margin-top:2px;">${v.city}, ${v.country}</div>
+                <div style="font-family:monospace; font-size:11px; color:#94a3b8; margin-top:4px;">(${v.lat.toFixed(4)}, ${v.lng.toFixed(4)})</div>
+                ${extraInfo ? `<div style="margin-top:6px; padding-top:6px; border-top:1px solid #e2e8f0; font-family:monospace; color:#1e293b;">${extraInfo}</div>` : ''}
             </div>
         `);
         return marker;
     },
 
+    // =========================================================================
+    // 4. VẼ TRẠNG THÁI TỪNG BƯỚC THUẬT TOÁN (STEP-BY-STEP)
+    // =========================================================================
     renderStep(stepData, finalPath = [], isFinalStep = false) {
         if (!this.map || !stepData) return;
         this.map.invalidateSize();
         this.stopPlaneAnimation();
+        this.baseNodeLayerGroup.clearLayers(); // Tránh trùng lặp nhãn IATA với lớp bước
         this.stepLayerGroup.clearLayers();
 
-        /* ── Cạnh đang thư giãn ─────────────────────────────────── */
+        // 4.1. Vẽ các cung đang được thư giãn (Relaxation)
         (stepData.relaxed_edges || []).forEach(r => {
             const u = this.verticesMap[r.from];
             const v = this.verticesMap[r.to];
@@ -184,18 +230,18 @@ window.GraphMapVisualizer = {
             const coords = this.getCurvedLatLngs(u.lat, u.lng, v.lat, v.lng);
 
             L.polyline(coords, {
-                color: isUpdated ? '#f59e0b' : '#ef4444',
-                weight: isUpdated ? 4 : 2.5,
+                color: isUpdated ? '#f59e0b' : '#f43f5e',
+                weight: isUpdated ? 3.8 : 2.2,
                 opacity: 0.95,
                 dashArray: isUpdated ? null : '6, 6'
             }).addTo(this.stepLayerGroup).bindTooltip(
-                `<b>Relaxation ${r.from} ➔ ${r.to}</b><br>` +
-                `d[${r.to}]: ${r.old_dist} → <b>${r.new_dist}</b> (${isUpdated ? 'Cập nhật' : 'Bỏ qua'})`,
+                `<b>Thư giãn ${r.from} → ${r.to}</b><br>` +
+                `d[${r.to}]: ${r.old_dist} → <b>${r.new_dist}</b> (${isUpdated ? 'Cập nhật nhãn' : 'Giữ nguyên'})`,
                 { sticky: true, className: 'graph-tooltip' }
             );
         });
 
-        /* ── Đường đi tối ưu cố định (bước cuối) ────────────────── */
+        // 4.2. Ở bước cuối, tô đậm đường đi tối ưu tìm được
         const fullRouteCoords = [];
         if (isFinalStep && finalPath.length > 1) {
             for (let i = 0; i < finalPath.length - 1; i++) {
@@ -203,26 +249,24 @@ window.GraphMapVisualizer = {
                 const v = this.verticesMap[finalPath[i + 1]];
                 if (!u || !v) continue;
 
-                const segCoords = this.getCurvedLatLngs(u.lat, u.lng, v.lat, v.lng, 50);
+                const segCoords = this.getCurvedLatLngs(u.lat, u.lng, v.lat, v.lng, 48);
                 if (i === 0) fullRouteCoords.push(...segCoords);
                 else fullRouteCoords.push(...segCoords.slice(1));
 
-                L.polyline(segCoords, {
-                    color: '#db2777',
-                    weight: 5,
-                    opacity: 1
-                }).addTo(this.stepLayerGroup);
+                // Viền sáng ngoài + nét chính hồng đậm
+                L.polyline(segCoords, { color: '#f9a8d4', weight: 9, opacity: 0.5 }).addTo(this.stepLayerGroup);
+                L.polyline(segCoords, { color: '#db2777', weight: 4.5, opacity: 1 }).addTo(this.stepLayerGroup);
             }
         }
 
-        /* ── Đỉnh với màu theo nhãn ─────────────────────────────── */
+        // 4.3. Vẽ lại màu sắc từng đỉnh theo trạng thái nhãn
         const labels = stepData.labels || {};
         Object.values(this.verticesMap).forEach(v => {
             const lb = labels[v.code];
             let fill = '#ffffff', stroke = '#831843', rad = 7;
 
             if (lb) {
-                if (lb.is_u)              { fill = '#f97316'; stroke = '#7c2d12'; rad = 10; }
+                if (lb.is_u)              { fill = '#f97316'; stroke = '#9a3412'; rad = 10; }
                 else if (lb.closed)       { fill = '#a855f7'; stroke = '#581c87'; rad = 8.5; }
                 else if (lb.dist !== '∞') { fill = '#fde047'; stroke = '#854d0e'; rad = 8.5; }
             }
@@ -235,9 +279,9 @@ window.GraphMapVisualizer = {
             this.drawVertexMarker(this.stepLayerGroup, v, fill, stroke, rad, info);
         });
 
-        /* ── MÁY BAY ──────────────────────────────────────────────── */
+        // 4.4. Máy bay đứng tại đỉnh u (đang duyệt) hoặc bay lặp theo lộ trình tối ưu (bước cuối)
         if (isFinalStep && fullRouteCoords.length > 1) {
-            this.startPlaneAnimation(fullRouteCoords, { loop: true });
+            this.startPlaneAnimation(fullRouteCoords);
         } else if (stepData.current_u && this.verticesMap[stepData.current_u]) {
             this.placeStationaryPlane(stepData.current_u);
         }
@@ -247,6 +291,7 @@ window.GraphMapVisualizer = {
         if (!this.map) return;
         this.map.invalidateSize();
         this.stopPlaneAnimation();
+        this.baseNodeLayerGroup.clearLayers();
         this.stepLayerGroup.clearLayers();
         if (pathCodes.length < 2) return;
 
@@ -256,35 +301,40 @@ window.GraphMapVisualizer = {
             const v = this.verticesMap[pathCodes[i + 1]];
             if (!u || !v) continue;
 
-            const segCoords = this.getCurvedLatLngs(u.lat, u.lng, v.lat, v.lng, 50);
+            const segCoords = this.getCurvedLatLngs(u.lat, u.lng, v.lat, v.lng, 48);
             if (i === 0) fullRouteCoords.push(...segCoords);
             else fullRouteCoords.push(...segCoords.slice(1));
 
-            L.polyline(segCoords, { color: '#db2777', weight: 5, opacity: 1 })
-                .addTo(this.stepLayerGroup);
+            L.polyline(segCoords, { color: '#f9a8d4', weight: 9, opacity: 0.5 }).addTo(this.stepLayerGroup);
+            L.polyline(segCoords, { color: '#db2777', weight: 4.5, opacity: 1 }).addTo(this.stepLayerGroup);
         }
 
-        pathCodes.forEach((code, idx) => {
-            const v = this.verticesMap[code];
-            if (!v) return;
-            const fill = (idx === 0 || idx === pathCodes.length - 1) ? '#f97316' : '#a855f7';
-            this.drawVertexMarker(this.stepLayerGroup, v, fill, '#581c87', 9.5);
+        Object.values(this.verticesMap).forEach(v => {
+            const idx = pathCodes.indexOf(v.code);
+            if (idx === -1) {
+                this.drawVertexMarker(this.stepLayerGroup, v, '#ffffff', '#831843', 7);
+            } else {
+                const fill = (idx === 0 || idx === pathCodes.length - 1) ? '#f97316' : '#a855f7';
+                this.drawVertexMarker(this.stepLayerGroup, v, fill, '#581c87', 9.5);
+            }
         });
 
         if (fullRouteCoords.length > 1) {
-            this.startPlaneAnimation(fullRouteCoords, { loop: true });
+            this.startPlaneAnimation(fullRouteCoords);
         }
     },
 
-    /* ─── MÁY BAY ĐỨNG YÊN TẠI u (bước trung gian) ──────────────── */
+    // =========================================================================
+    // 5. ANIMATION MÁY BAY (TỐC ĐỘ ĐỀU THEO KM THỰC TẾ)
+    // =========================================================================
     placeStationaryPlane(code) {
         const v = this.verticesMap[code];
         if (!v) return;
 
         const icon = L.divIcon({
             className: 'plane-icon',
-            iconSize: [48, 48],
-            iconAnchor: [24, 24],
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
             html: `<div class="plane-svg-wrap plane-stationary" style="position:relative;">
                 <svg viewBox="0 0 24 24" fill="#db2777" stroke="#ffffff" stroke-width="1.2">
                     <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
@@ -293,36 +343,26 @@ window.GraphMapVisualizer = {
         });
 
         this.planeMarker = L.marker([v.lat, v.lng], {
-            icon,
-            zIndexOffset: 2000,
-            interactive: false
+            icon, zIndexOffset: 2000, interactive: false
         }).addTo(this.map);
     },
 
-    /* ─── MÁY BAY BAY LOOP, TỐC ĐỘ ĐỀU THEO KM THỰC TẾ ─────────── */
     startPlaneAnimation(routeCoords, options = {}) {
-        const {
-            loop = true,
-            holdAtEnd = 1200,
-            fadeOutMs = 400,
-            flightMs = 4000    // ⏱️ Tổng thời gian bay, dùng chung cho mọi cung → vận tốc đều
-        } = options;
-
+        const { loop = true, holdAtEnd = 1100, fadeOutMs = 400, flightMs = 4200 } = options;
         if (!this.map || routeCoords.length < 2) return;
         this.stopPlaneAnimation();
 
-        /* 1. Tính cumulative distance (km) dọc route */
+        // Tính quãng đường tích lũy (km) để vận tốc máy bay đồng đều trên mọi chặng
         const cumDist = [0];
         for (let i = 1; i < routeCoords.length; i++) {
             cumDist.push(cumDist[i - 1] + this.haversine(routeCoords[i - 1], routeCoords[i]));
         }
         const totalDist = cumDist[cumDist.length - 1];
 
-        /* 2. Tạo marker + trail */
         const icon = L.divIcon({
             className: 'plane-icon',
-            iconSize: [48, 48],
-            iconAnchor: [24, 24],
+            iconSize: [44, 44],
+            iconAnchor: [22, 22],
             html: `<div class="plane-svg-wrap" id="active-plane-svg">
                 <svg viewBox="0 0 24 24" fill="#db2777" stroke="#ffffff" stroke-width="1.2">
                     <path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/>
@@ -330,26 +370,15 @@ window.GraphMapVisualizer = {
             </div>`
         });
 
-        this.planeMarker = L.marker(routeCoords[0], {
-            icon, zIndexOffset: 2000, interactive: false
-        }).addTo(this.map);
-
-        this.planeTrail = L.polyline([routeCoords[0]], {
-            color: '#f9a8d4', weight: 5, opacity: 1,
-            lineCap: 'round', lineJoin: 'round'
-        }).addTo(this.map);
-
-        this.planeTrailGlow = L.polyline([routeCoords[0]], {
-            color: '#ec4899', weight: 14, opacity: 0.3,
-            lineCap: 'round', lineJoin: 'round'
-        }).addTo(this.map);
+        this.planeMarker = L.marker(routeCoords[0], { icon, zIndexOffset: 2000, interactive: false }).addTo(this.map);
+        this.planeTrail = L.polyline([routeCoords[0]], { color: '#f9a8d4', weight: 4.5, opacity: 1, lineCap: 'round' }).addTo(this.map);
+        this.planeTrailGlow = L.polyline([routeCoords[0]], { color: '#ec4899', weight: 12, opacity: 0.3, lineCap: 'round' }).addTo(this.map);
 
         let phase = 'flying';
         let phaseStart = performance.now();
         let flightStart = performance.now();
 
         const setPoseAtDistance = (targetDist) => {
-            // Tìm segment [i0, i1] chứa targetDist
             let i0 = 0;
             while (i0 < cumDist.length - 2 && cumDist[i0 + 1] < targetDist) i0++;
             const i1 = i0 + 1;
@@ -358,17 +387,12 @@ window.GraphMapVisualizer = {
 
             const lat = routeCoords[i0][0] + (routeCoords[i1][0] - routeCoords[i0][0]) * frac;
             const lng = routeCoords[i0][1] + (routeCoords[i1][1] - routeCoords[i0][1]) * frac;
-
             this.planeMarker.setLatLng([lat, lng]);
 
-            const angle = this.calculateBearing(
-                routeCoords[i0][0], routeCoords[i0][1],
-                routeCoords[i1][0], routeCoords[i1][1]
-            );
+            const angle = this.calculateBearing(routeCoords[i0][0], routeCoords[i0][1], routeCoords[i1][0], routeCoords[i1][1]);
             const el = document.getElementById('active-plane-svg');
             if (el) el.style.transform = `rotate(${angle}deg)`;
 
-            // Trail mọc dần
             const trail = routeCoords.slice(0, i0 + 1);
             if (i0 < routeCoords.length - 1) trail.push([lat, lng]);
             this.planeTrail.setLatLngs(trail);
@@ -379,45 +403,28 @@ window.GraphMapVisualizer = {
             if (!this.planeMarker) return;
 
             if (phase === 'flying') {
-                const elapsed = now - flightStart;
-                const progress = Math.min(1, elapsed / flightMs);
-                const targetDist = progress * totalDist;
-
-                setPoseAtDistance(targetDist);
-
+                const progress = Math.min(1, (now - flightStart) / flightMs);
+                setPoseAtDistance(progress * totalDist);
                 if (progress >= 1) {
-                    if (loop) {
-                        phase = 'holding';
-                        phaseStart = now;
-                    } else {
-                        this.planeAnimFrame = null;
-                        return;
-                    }
+                    if (loop) { phase = 'holding'; phaseStart = now; }
+                    else { this.planeAnimFrame = null; return; }
                 }
             } else if (phase === 'holding') {
-                if (now - phaseStart > holdAtEnd) {
-                    phase = 'fading';
-                    phaseStart = now;
-                }
+                if (now - phaseStart > holdAtEnd) { phase = 'fading'; phaseStart = now; }
             } else if (phase === 'fading') {
                 const p = Math.min(1, (now - phaseStart) / fadeOutMs);
                 this.planeTrail.setStyle({ opacity: 1 - p });
-                this.planeTrailGlow.setStyle({ opacity: 0.3 * (1 - p) });
-
+                this.planeTrailGlow.setStyle({ opacity: 0.28 * (1 - p) });
                 if (p >= 1) {
-                    // Reset
                     flightStart = now;
                     this.planeMarker.setLatLng(routeCoords[0]);
                     this.planeTrail.setLatLngs([routeCoords[0]]);
                     this.planeTrailGlow.setLatLngs([routeCoords[0]]);
                     this.planeTrail.setStyle({ opacity: 1 });
-                    this.planeTrailGlow.setStyle({ opacity: 0.3 });
-                    const el = document.getElementById('active-plane-svg');
-                    if (el) el.style.transform = 'rotate(0deg)';
+                    this.planeTrailGlow.setStyle({ opacity: 0.28 });
                     phase = 'flying';
                 }
             }
-
             this.planeAnimFrame = requestAnimationFrame(animate);
         };
 
@@ -433,5 +440,55 @@ window.GraphMapVisualizer = {
         this.planeMarker = null;
         this.planeTrail = null;
         this.planeTrailGlow = null;
+    },
+
+    // =========================================================================
+    // 6. BẢN ĐỒ NHỎ CHỌN TỌA ĐỘ KHI THÊM SÂN BAY MỚI
+    // =========================================================================
+    initPickerMap(containerId, onPick) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+
+        if (this.pickerMap) {
+            setTimeout(() => this.pickerMap.invalidateSize(), 100);
+            return;
+        }
+
+        this.pickerMap = L.map(containerId, {
+            center: [16.0, 106.0],
+            zoom: 3,
+            minZoom: 2
+        });
+
+        L.tileLayer(this.TILE_URL, { maxZoom: 18, attribution: this.TILE_ATTR }).addTo(this.pickerMap);
+
+        this.pickerMap.on('click', (ev) => {
+            const lat = Number(ev.latlng.lat.toFixed(4));
+            const lng = Number(ev.latlng.lng.toFixed(4));
+            this.setPickerMarker(lat, lng, false);
+            if (typeof onPick === 'function') onPick(lat, lng);
+        });
+
+        if (typeof ResizeObserver !== 'undefined') {
+            const obs = new ResizeObserver(() => {
+                if (this.pickerMap) this.pickerMap.invalidateSize();
+            });
+            obs.observe(container);
+        }
+        setTimeout(() => { if (this.pickerMap) this.pickerMap.invalidateSize(); }, 180);
+    },
+
+    setPickerMarker(lat, lng, panTo = true) {
+        if (!this.pickerMap || isNaN(lat) || isNaN(lng)) return;
+        if (this.pickerMarker) {
+            this.pickerMarker.setLatLng([lat, lng]);
+        } else {
+            this.pickerMarker = L.circleMarker([lat, lng], {
+                radius: 8, fillColor: '#db2777', color: '#ffffff', weight: 3, fillOpacity: 1
+            }).addTo(this.pickerMap);
+        }
+        if (panTo) {
+            this.pickerMap.setView([lat, lng], Math.max(this.pickerMap.getZoom(), 4), { animate: true });
+        }
     }
 };

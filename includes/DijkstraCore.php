@@ -1,18 +1,27 @@
 <?php
 /**
- * THÀNH VIÊN 1: BIỂU DIỄN ĐỒ THỊ & THUẬT TOÁN DIJKSTRA LÕI
+ * BIỂU DIỄN ĐỒ THỊ & THUẬT TOÁN DIJKSTRA LÕI
  * File: includes/DijkstraCore.php
+ *
+ * Cấu trúc dữ liệu đồ thị G = (V, E, w):
+ *  - $vertices : Mảng tên các đỉnh ['SGN', 'HAN', ...]
+ *  - $adjList  : Danh sách kề Adj[u] = danh sách các cung đi ra từ đỉnh u
+ *  - $edges    : Danh sách toàn bộ cung có hướng (u -> v)
+ *
+ * Thuật toán cài đặt:
+ *  1. runDijkstra($start, $target)           — Tìm đường đi ngắn nhất chuẩn (w >= 0)
+ *  2. runDijkstraWithStopover($s, $via, $t)  — Đường đi ngắn nhất bắt buộc qua đỉnh $via
  */
 class DijkstraCore {
-    private array $vertices = []; // Danh sách mã đỉnh: ['SGN', 'HAN', ...]
-    private array $adjList = [];  // Danh sách kề: $adjList['SGN'] = [['to' => 'HAN', 'weight' => 85, ...]]
-    private array $edges = [];    // Danh sách cung chuẩn hóa
-    private string $criteria;     // Tiêu chí tối ưu: 'weight' (giá $) hoặc 'duration' (giờ bay h)
+    private array $vertices = [];
+    private array $adjList = [];
+    private array $edges = [];
+    private string $criteria; // 'weight' (Giá vé $) hoặc 'duration' (Giờ bay h)
 
     public function __construct(array $verticesRows, array $edgesRows, string $criteria = 'weight') {
         $this->criteria = ($criteria === 'duration') ? 'duration' : 'weight';
 
-        // 1. Nạp danh sách đỉnh đang hoạt động (is_active = 1)
+        // 1. Khởi tạo Tập đỉnh V
         foreach ($verticesRows as $v) {
             if ((int)($v['is_active'] ?? 1) === 1) {
                 $code = strtoupper(trim($v['code']));
@@ -21,21 +30,17 @@ class DijkstraCore {
             }
         }
 
-        // 2. Nạp danh sách cung và xây dựng Danh sách kề (Adjacency List)
+        // 2. Nạp Tập cung E và xây dựng Danh sách kề Adj[u]
         foreach ($edgesRows as $e) {
             if ((int)($e['is_active'] ?? 1) !== 1) {
                 continue;
             }
-
             $u = strtoupper(trim($e['source']));
             $v = strtoupper(trim($e['target']));
-
-            // Chỉ nạp cung nếu cả 2 đỉnh đều tồn tại trong tập đỉnh hợp lệ
             if (!isset($this->adjList[$u]) || !isset($this->adjList[$v])) {
                 continue;
             }
 
-            // Chọn trọng số w(u, v) theo tiêu chí người dùng chọn
             $w = ($this->criteria === 'duration') ? (float)$e['duration'] : (float)$e['weight'];
 
             $edgeData = [
@@ -43,7 +48,7 @@ class DijkstraCore {
                 'flight_no' => $e['flight_no'] ?? ('FL-' . ($e['id'] ?? '000')),
                 'from'      => $u,
                 'to'        => $v,
-                'weight'    => $w,                 // Trọng số đang dùng để chạy Dijkstra
+                'weight'    => $w,
                 'price'     => (float)$e['weight'],
                 'duration'  => (int)$e['duration'],
                 'airline'   => $e['airline'] ?? 'Unknown'
@@ -55,14 +60,13 @@ class DijkstraCore {
     }
 
     /**
-     * Xây dựng Ma trận trọng số A[u][v]
-     * - Đường chéo chính A[u][u] = 0
-     * - Không có cạnh trực tiếp = '∞'
-     * - Nếu có nhiều chuyến bay cùng chặng (u -> v), lấy trọng số nhỏ nhất
+     * Xây dựng Ma trận trọng số A[u][v]:
+     *  - A[u][u] = 0
+     *  - Không có đường bay thẳng = '∞'
+     *  - Nếu có nhiều chuyến bay cùng chặng (u -> v), lấy trọng số nhỏ nhất
      */
     public function getWeightMatrix(): array {
         $matrix = [];
-
         foreach ($this->vertices as $u) {
             $matrix[$u] = [];
             foreach ($this->vertices as $v) {
@@ -73,13 +77,10 @@ class DijkstraCore {
         foreach ($this->edges as $e) {
             $u = $e['from'];
             $v = $e['to'];
-            $w = $e['weight'];
-
-            if ($matrix[$u][$v] === '∞' || $w < $matrix[$u][$v]) {
-                $matrix[$u][$v] = $w;
+            if ($matrix[$u][$v] === '∞' || $e['weight'] < $matrix[$u][$v]) {
+                $matrix[$u][$v] = $e['weight'];
             }
         }
-
         return $matrix;
     }
 
@@ -93,66 +94,57 @@ class DijkstraCore {
 
     /**
      * THUẬT TOÁN DIJKSTRA TÌM ĐƯỜNG ĐI NGẮN NHẤT TỪ $start ĐẾN $target
-     * Có ghi lại đầy đủ snapshot từng bước lặp để phục vụ Bản đồ (TV4) & Trace Table (TV5)
+     * Độ phức tạp: O(|V|² + |E|) — ghi lại đầy đủ trạng thái từng bước (steps)
      */
     public function runDijkstra(string $start, string $target): array {
         $startTime = microtime(true);
-        $start = strtoupper(trim($start));
+        $start  = strtoupper(trim($start));
         $target = strtoupper(trim($target));
-        $unit = ($this->criteria === 'duration') ? 'h' : '$';
+        $unit   = ($this->criteria === 'duration') ? 'h' : '$';
 
-        // Kiểm tra tính hợp lệ của đỉnh đầu vào
         if (!isset($this->adjList[$start]) || !isset($this->adjList[$target])) {
-            throw new Exception("Sân bay đi ($start) hoặc đến ($target) không tồn tại trong đồ thị.");
+            throw new Exception("Sân bay đi ($start) hoặc đích ($target) không tồn tại trong đồ thị.");
         }
 
-        // Kiểm tra điều kiện tiên quyết của Dijkstra: Không chấp nhận trọng số âm
+        // Điều kiện áp dụng Dijkstra: mọi trọng số phải không âm w(u, v) >= 0
         foreach ($this->edges as $e) {
             if ($e['weight'] < 0) {
-                throw new Exception("Thuật toán Dijkstra không hỗ trợ cạnh có trọng số âm ({$e['from']} -> {$e['to']} = {$e['weight']}).");
+                throw new Exception("Dijkstra không áp dụng cho cung trọng số âm ({$e['from']} -> {$e['to']} = {$e['weight']}).");
             }
         }
 
         // =====================================================================
-        // BƯỚC 1: KHỞI TẠO (INITIALIZATION)
+        // BƯỚC 1: KHỞI TẠO NHÃN (INITIALIZATION)
         // =====================================================================
-        $dist = [];      // dist[v]: Chi phí ngắn nhất tạm thời từ $start đến v
-        $prev = [];      // prev[v]: Đỉnh liền trước v trên đường đi ngắn nhất
-        $prevEdge = [];  // prevEdge[v]: Lưu thông tin chuyến bay cụ thể đi vào v
-        $visited = [];   // visited[v]: Đánh dấu đỉnh v đã được cố định (thuộc tập S) hay chưa
+        $dist     = []; // d[v]: khoảng cách ngắn nhất tạm thời từ $start tới v
+        $prev     = []; // prev[v]: đỉnh đi liền trước v trên đường đi tối ưu
+        $prevEdge = []; // chuyến bay cụ thể dẫn tới v
+        $visited  = []; // Tập S: đánh dấu các đỉnh đã cố định nhãn
 
         foreach ($this->vertices as $v) {
-            $dist[$v] = INF;
-            $prev[$v] = null;
+            $dist[$v]     = INF;
+            $prev[$v]     = null;
             $prevEdge[$v] = null;
-            $visited[$v] = false;
+            $visited[$v]  = false;
         }
         $dist[$start] = 0;
 
         $steps = [];
         $stepIndex = 0;
-
-        // Lưu Snapshot Bước 0 (Trạng thái khởi tạo)
         $steps[] = $this->createStepSnapshot(
-            $stepIndex,
-            null,
-            [],
-            $dist,
-            $prev,
-            $visited,
-            "Bước 0 (Khởi tạo): Đặt d[$start] = 0, các đỉnh còn lại = ∞. Tập đỉnh đã cố định S = ∅."
+            $stepIndex, null, [], $dist, $prev, $visited,
+            "Bước 0 (Khởi tạo): Đặt d[$start] = 0, các đỉnh khác = ∞. Tập đỉnh cố định S = ∅."
         );
 
         // =====================================================================
-        // BƯỚC 2: VÒNG LẶP CHÍNH CỦA DIJKSTRA
+        // BƯỚC 2: VÒNG LẶP THAM LAM (EXTRACT-MIN & EDGE RELAXATION)
         // =====================================================================
         $totalVertices = count($this->vertices);
 
         for ($i = 0; $i < $totalVertices; $i++) {
-            // 2.1. Chọn đỉnh u chưa thăm có dist[u] nhỏ nhất (Extract-Min)
+            // 2.1. Chọn đỉnh u chưa thuộc S có d[u] nhỏ nhất
             $u = null;
             $minDist = INF;
-
             foreach ($this->vertices as $v) {
                 if (!$visited[$v] && $dist[$v] < $minDist) {
                     $minDist = $dist[$v];
@@ -160,7 +152,7 @@ class DijkstraCore {
                 }
             }
 
-            // Nếu không còn đỉnh nào có thể đi tới được -> dừng vòng lặp
+            // Không còn đỉnh nào tới được -> kết thúc sớm
             if ($u === null || $minDist === INF) {
                 break;
             }
@@ -169,29 +161,22 @@ class DijkstraCore {
             $visited[$u] = true;
             $stepIndex++;
 
-            // Nếu đỉnh vừa cố định chính là đích $target -> Dừng sớm (Early Exit)
+            // Nếu đã chạm đỉnh đích -> dừng sớm (Early Exit)
             if ($u === $target) {
                 $steps[] = $this->createStepSnapshot(
-                    $stepIndex,
-                    $u,
-                    [],
-                    $dist,
-                    $prev,
-                    $visited,
-                    "Bước $stepIndex: Chọn đỉnh đích $u với d[$u] = {$dist[$u]}{$unit}. Đã tìm thấy đường đi tối ưu, dừng thuật toán!"
+                    $stepIndex, $u, [], $dist, $prev, $visited,
+                    "Bước $stepIndex: Cố định đỉnh đích u = $u với d[$u] = {$dist[$u]}{$unit}. Đạt kết quả tối ưu, dừng thuật toán!"
                 );
                 break;
             }
 
-            // 2.3. Thư giãn các cạnh kề (Edge Relaxation) từ u -> v
+            // 2.3. Thư giãn các cung kề (u -> v) với v chưa thuộc S
             $relaxedEdges = [];
             $updatedNotes = [];
 
             foreach ($this->adjList[$u] as $edge) {
                 $v = $edge['to'];
                 $w = $edge['weight'];
-
-                // Bỏ qua đỉnh v đã được cố định trong tập S
                 if ($visited[$v]) {
                     continue;
                 }
@@ -200,9 +185,8 @@ class DijkstraCore {
                 $newDist = $dist[$u] + $w;
 
                 if ($newDist < $oldDist) {
-                    // Cập nhật nhãn mới tốt hơn
-                    $dist[$v] = $newDist;
-                    $prev[$v] = $u;
+                    $dist[$v]     = $newDist;
+                    $prev[$v]     = $u;
                     $prevEdge[$v] = $edge;
 
                     $relaxedEdges[] = [
@@ -211,47 +195,37 @@ class DijkstraCore {
                         'weight'   => $w,
                         'old_dist' => ($oldDist === INF) ? '∞' : $oldDist,
                         'new_dist' => $newDist,
-                        'status'   => 'updated' // TV4 tô màu vàng
+                        'status'   => 'updated'
                     ];
-                    $updatedNotes[] = "$v (" . (($oldDist === INF) ? '∞' : $oldDist . $unit) . " → {$newDist}{$unit})";
+                    $oldLabel = ($oldDist === INF) ? '∞' : $oldDist . $unit;
+                    $updatedNotes[] = "$v ($oldLabel → {$newDist}{$unit})";
                 } else {
-                    // Không cải thiện được chi phí -> giữ nguyên
                     $relaxedEdges[] = [
                         'from'     => $u,
                         'to'       => $v,
                         'weight'   => $w,
                         'old_dist' => ($oldDist === INF) ? '∞' : $oldDist,
                         'new_dist' => $newDist,
-                        'status'   => 'ignored' // TV4 tô màu đỏ
+                        'status'   => 'ignored'
                     ];
                 }
             }
 
-            // Tạo câu giải thích trực quan cho bước hiện tại
-            $explain = "Bước $stepIndex: Cố định đỉnh u = $u (d[$u] = {$dist[$u]}{$unit}). ";
-            if (!empty($updatedNotes)) {
-                $explain .= "Cập nhật nhãn (Relaxation): " . implode(', ', $updatedNotes) . ".";
-            } else {
-                $explain .= "Không có đỉnh kề nào được cải thiện khoảng cách.";
-            }
+            $explain = "Bước $stepIndex: Cố định u = $u (d[$u] = {$dist[$u]}{$unit}). ";
+            $explain .= !empty($updatedNotes)
+                ? "Thư giãn cập nhật: " . implode(', ', $updatedNotes) . "."
+                : "Không có đỉnh kề nào được cải thiện khoảng cách.";
 
-            // Lưu Snapshot của bước lặp hiện tại
             $steps[] = $this->createStepSnapshot(
-                $stepIndex,
-                $u,
-                $relaxedEdges,
-                $dist,
-                $prev,
-                $visited,
-                $explain
+                $stepIndex, $u, $relaxedEdges, $dist, $prev, $visited, $explain
             );
         }
 
         // =====================================================================
-        // BƯỚC 3: TRUY VẾT NGƯỢC ĐƯỜNG ĐI TỐI ƯU (BACKTRACKING)
+        // BƯỚC 3: TRUY VẾT NGƯỢC TỪ $target VỀ $start (BACKTRACKING)
         // =====================================================================
-        $found = ($dist[$target] !== INF);
-        $path = [];
+        $found     = ($dist[$target] !== INF);
+        $path      = [];
         $pathEdges = [];
 
         if ($found) {
@@ -263,12 +237,13 @@ class DijkstraCore {
                 }
                 $curr = $prev[$curr];
             }
-            // Đảo ngược mảng để có thứ tự từ $start -> $target
-            $path = array_reverse($path);
+            $path      = array_reverse($path);
             $pathEdges = array_reverse($pathEdges);
         }
 
         return [
+            'mode'          => 'dijkstra',
+            'algorithm'     => 'Dijkstra',
             'found'         => $found,
             'start'         => $start,
             'target'        => $target,
@@ -283,8 +258,73 @@ class DijkstraCore {
     }
 
     /**
-     * Đóng gói trạng thái từng bước cho Bản đồ (TV4) & Trace Table (TV5)
+     * MỞ RỘNG: Đường đi ngắn nhất bắt buộc quá cảnh qua đỉnh trung gian $via
+     * Nguyên lý: Chạy Dijkstra 2 chặng (s -> via) và (via -> t) rồi nối kết quả.
      */
+    public function runDijkstraWithStopover(string $start, string $via, string $target): array {
+        $leg1 = $this->runDijkstra($start, $via);
+        $leg2 = $this->runDijkstra($via, $target);
+
+        // Ghép toàn bộ bước mô phỏng của cả 2 chặng để dễ quan sát từng bước
+        $mergedSteps = [];
+        $stepNo = 0;
+
+        foreach ($leg1['steps'] as $st) {
+            $st['step'] = $stepNo++;
+            $st['explanation'] = "[Chặng 1: $start → $via] " . $st['explanation'];
+            $mergedSteps[] = $st;
+        }
+        if ($leg1['found']) {
+            foreach ($leg2['steps'] as $st) {
+                $st['step'] = $stepNo++;
+                $st['explanation'] = "[Chặng 2: $via → $target] " . $st['explanation'];
+                $mergedSteps[] = $st;
+            }
+        }
+
+        if (!$leg1['found'] || !$leg2['found']) {
+            return [
+                'mode'          => 'stopover',
+                'algorithm'     => "Dijkstra Quá cảnh ($via)",
+                'found'         => false,
+                'start'         => $start,
+                'via'           => $via,
+                'target'        => $target,
+                'criteria'      => $this->criteria,
+                'total_cost'    => null,
+                'path'          => [],
+                'path_edges'    => [],
+                'steps'         => $mergedSteps,
+                'vertices_list' => $this->vertices,
+                'exec_time_ms'  => round($leg1['exec_time_ms'] + $leg2['exec_time_ms'], 3),
+                'message'       => "Không tìm thấy đường đi hợp lệ đi qua sân bay quá cảnh $via."
+            ];
+        }
+
+        // Bỏ đỉnh $via bị lặp khi nối chặng 1 và chặng 2
+        $combinedPath  = array_merge($leg1['path'], array_slice($leg2['path'], 1));
+        $combinedEdges = array_merge($leg1['path_edges'], $leg2['path_edges']);
+
+        return [
+            'mode'          => 'stopover',
+            'algorithm'     => "Dijkstra Quá cảnh ($via)",
+            'found'         => true,
+            'start'         => $start,
+            'via'           => $via,
+            'target'        => $target,
+            'criteria'      => $this->criteria,
+            'total_cost'    => $leg1['total_cost'] + $leg2['total_cost'],
+            'path'          => $combinedPath,
+            'path_edges'    => $combinedEdges,
+            'steps'         => $mergedSteps,
+            'vertices_list' => $this->vertices,
+            'leg1'          => $leg1,
+            'leg2'          => $leg2,
+            'exec_time_ms'  => round($leg1['exec_time_ms'] + $leg2['exec_time_ms'], 3)
+        ];
+    }
+
+    /** Đóng gói trạng thái nhãn tại mỗi bước để hiển thị trên Bản đồ & Bảng Trace */
     private function createStepSnapshot(
         int $stepIndex,
         ?string $currentU,
@@ -294,13 +334,12 @@ class DijkstraCore {
         array $visited,
         string $explanation
     ): array {
-        $labels = [];
+        $labels        = [];
         $priorityQueue = [];
-        $visitedSet = [];
+        $visitedSet    = [];
 
         foreach ($this->vertices as $v) {
             $isInf = ($dist[$v] === INF);
-
             $labels[$v] = [
                 'dist'   => $isInf ? '∞' : $dist[$v],
                 'prev'   => $prev[$v] ?? '-',
@@ -311,14 +350,11 @@ class DijkstraCore {
             if ($visited[$v]) {
                 $visitedSet[] = $v;
             } elseif (!$isInf) {
-                $priorityQueue[] = [
-                    'vertex' => $v,
-                    'dist'   => $dist[$v]
-                ];
+                $priorityQueue[] = ['vertex' => $v, 'dist' => $dist[$v]];
             }
         }
 
-        // Sắp xếp hàng đợi ưu tiên tăng dần theo khoảng cách
+        // Sắp xếp hàng đợi Q theo thứ tự khoảng cách tăng dần
         usort($priorityQueue, fn($a, $b) => $a['dist'] <=> $b['dist']);
 
         return [
@@ -329,46 +365,6 @@ class DijkstraCore {
             'priority_queue' => $priorityQueue,
             'visited_set'    => $visitedSet,
             'explanation'    => $explanation
-        ];
-    }
-
-    /**
-     * MỞ RỘNG (TV1): Tìm đường đi ngắn nhất bắt buộc quá cảnh qua 1 sân bay trung gian ($via)
-     * Ý tưởng: Chạy Dijkstra 2 chặng ($start -> $via) và ($via -> $target) rồi ghép kết quả.
-     */
-    public function runDijkstraWithStopover(string $start, string $via, string $target): array {
-        $leg1 = $this->runDijkstra($start, $via);
-        $leg2 = $this->runDijkstra($via, $target);
-
-        if (!$leg1['found'] || !$leg2['found']) {
-            return [
-                'found'      => false,
-                'start'      => $start,
-                'via'        => $via,
-                'target'     => $target,
-                'total_cost' => null,
-                'path'       => [],
-                'path_edges' => [],
-                'message'    => "Không tìm thấy hành trình hợp lệ đi qua điểm quá cảnh $via."
-            ];
-        }
-
-        // Ghép path (bỏ đỉnh $via bị lặp ở đầu chặng 2)
-        $combinedPath = array_merge($leg1['path'], array_slice($leg2['path'], 1));
-        $combinedEdges = array_merge($leg1['path_edges'], $leg2['path_edges']);
-
-        return [
-            'found'         => true,
-            'start'         => $start,
-            'via'           => $via,
-            'target'        => $target,
-            'criteria'      => $this->criteria,
-            'total_cost'    => $leg1['total_cost'] + $leg2['total_cost'],
-            'path'          => $combinedPath,
-            'path_edges'    => $combinedEdges,
-            'leg1'          => $leg1,
-            'leg2'          => $leg2,
-            'exec_time_ms'  => round($leg1['exec_time_ms'] + $leg2['exec_time_ms'], 3)
         ];
     }
 }
